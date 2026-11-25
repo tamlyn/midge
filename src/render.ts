@@ -1,11 +1,15 @@
 import { RIDE_HEIGHT, TORSO_HALF_HEIGHT, TORSO_RADIUS, type Character } from './character'
+import { isOffscreen, type Game } from './game'
 import type { View } from './view'
 import type { World } from './world'
 
 const GRID_SPACING = 1
+const ARROW_INSET = 0.5
+const ARROW_SIZE = 0.35
 
-export function render(view: View, world: World, character: Character) {
+export function render(view: View, game: Game) {
   const { ctx } = view
+  const { world, character } = game
   view.begin()
 
   const o = world.offset
@@ -16,6 +20,46 @@ export function render(view: View, world: World, character: Character) {
   ctx.restore()
 
   drawCharacter(ctx, character)
+  if (isOffscreen(character.position, view.halfExtents)) drawOffscreenArrow(view, character)
+  if (game.status === 'won') drawMessage(view, 'Done', 'Tap to play again')
+}
+
+// Points from the screen edge towards the character.
+function drawOffscreenArrow(view: View, character: Character) {
+  const { ctx } = view
+  const p = character.position
+  const half = view.halfExtents
+  const scale = Math.min(
+    (half.x - ARROW_INSET) / Math.abs(p.x || 1e-6),
+    (half.y - ARROW_INSET) / Math.abs(p.y || 1e-6),
+  )
+  const angle = Math.atan2(p.y, p.x)
+  ctx.save()
+  ctx.translate(p.x * scale, p.y * scale)
+  ctx.rotate(angle)
+  ctx.fillStyle = '#f2efe6'
+  ctx.beginPath()
+  ctx.moveTo(ARROW_SIZE, 0)
+  ctx.lineTo(-ARROW_SIZE * 0.6, ARROW_SIZE * 0.6)
+  ctx.lineTo(-ARROW_SIZE * 0.6, -ARROW_SIZE * 0.6)
+  ctx.fill()
+  ctx.restore()
+}
+
+function drawMessage(view: View, title: string, subtitle: string) {
+  const { ctx } = view
+  const dpr = view.canvas.width / view.width
+  ctx.save()
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'
+  ctx.fillRect(0, 0, view.width, view.height)
+  ctx.fillStyle = '#f2efe6'
+  ctx.textAlign = 'center'
+  ctx.font = 'bold 48px system-ui, sans-serif'
+  ctx.fillText(title, view.width / 2, view.height / 2)
+  ctx.font = '18px system-ui, sans-serif'
+  ctx.fillText(subtitle, view.width / 2, view.height / 2 + 36)
+  ctx.restore()
 }
 
 // A faint grid fixed to the world makes panning readable over empty space.

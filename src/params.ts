@@ -21,7 +21,10 @@ export const definitions = {
   rideDamping: { folder: 'Character', value: 25, min: 0, max: 100 },
   maxSlopeDegrees: { folder: 'Character', value: 50, min: 0, max: 89 },
 
-  walkSpeed: { folder: 'Walk', value: 2.5, min: 0, max: 10 },
+  // Seconds the character may be fully off-screen before the room restarts.
+  offscreenGrace: { folder: 'Rules', value: 1, min: 0, max: 5 },
+
+  walkSpeed:{ folder: 'Walk', value: 2.5, min: 0, max: 10 },
   // How quickly the character heads for the centre: target speed per metre away.
   seekGain: { folder: 'Walk', value: 3, min: 0, max: 20 },
   // Maximum acceleration the feet can apply relative to the ground.

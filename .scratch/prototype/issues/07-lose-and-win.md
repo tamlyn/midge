@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Pan the world on desktop)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Off-screen means the character's whole bounding box is outside the viewport
 - [ ] Grace period is tunable (default ~1 s) and resets if the character returns
