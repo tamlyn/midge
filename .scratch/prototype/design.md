@@ -24,6 +24,7 @@ Pinch zoom, two-finger rotate, loose dynamic objects (crates), iOS, audio, art a
 - **Gravity:** real-world gravity from the accelerometer, projected onto the screen plane. Use only the direction; magnitude is constant. Near flat (small in-plane component) keep the last direction. The world stays fixed to the screen, so rotating the phone rotates the world relative to gravity.
 - **Flick:** phone linear acceleration (gravity removed) is applied to the character as an inertial pseudo-force `-m·a·gain`, low-pass filtered, with a dead zone and a clamp. Moving the phone up then stopping throws the character up; dropping the phone fast leaves it briefly hanging.
 - No limit at the level's edges; the void is just empty.
+- **Air is still relative to the screen, not the world.** Quadratic drag gives the character a top speed, and airborne speed is clipped to it. This is deliberately unphysical: at the character's on-screen scale, ordinary thumb swipes move the world at 20–40 m/s, and a pan that stops dead would otherwise launch it far off-screen. It also keeps "pan under it while it's in the air" working.
 
 ## Character
 
