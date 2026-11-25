@@ -60,13 +60,11 @@ export class Character {
     const up = { x: -gravity.x / g, y: -gravity.y / g }
     const strength = this.updateState(dt, up)
     this.ground = this.probeGround(up)
-    this.applyUprightTorque(dt, up, this.ground ? strength : strength * params.airUprightScale)
+    const support = this.ground ? this.applyRideSpring(dt, up, g, strength, this.ground) : 0
+    this.applyUprightTorque(dt, up, support > 0 ? strength : strength * params.airUprightScale)
     const recovering = this.state === 'down' || this.state === 'gettingUp'
-    if (this.ground && strength > 0) {
-      this.applyRideSpring(dt, up, g * strength, this.ground)
-      if (!recovering) this.walk(dt, up, this.ground)
-    }
-    if (!recovering) this.state = this.ground ? 'standing' : 'airborne'
+    if (this.ground && support > 0 && !recovering) this.walk(dt, up, this.ground, support)
+    if (!recovering) this.state = support > 0 ? 'standing' : 'airborne'
   }
 
   // Tipping past the knockdown angle leaves the character limp for a while,
@@ -117,29 +115,34 @@ export class Character {
     }
   }
 
-  private applyRideSpring(dt: number, up: Vec, g: number, ground: Ground) {
+  // Returns how much of the character's weight the legs are bearing, from 0 to
+  // 1. Grip scales with it, like friction with normal force, so a character
+  // taking off or barely touching down can't steer.
+  private applyRideSpring(dt: number, up: Vec, g: number, strength: number, ground: Ground): number {
     const pos = this.body.translation()
     const height = dot(sub(pos, ground.point), up)
     const speed = dot(sub(this.body.linvel(), ground.velocity), up)
     const accel = Math.max(
       0,
-      g + params.rideStiffness * (RIDE_HEIGHT - height) - params.rideDamping * speed,
+      strength * (g + params.rideStiffness * (RIDE_HEIGHT - height) - params.rideDamping * speed),
     )
     const impulse = this.body.mass() * accel * dt
     this.body.applyImpulse({ x: up.x * impulse, y: up.y * impulse }, true)
+    return Math.min(1, accel / g)
   }
 
   // Walks towards the screen centre (the origin), with limited grip on the
   // ground. The grip pushes at the feet, below the centre of mass, so a lurch
   // of the ground makes the body lean.
-  private walk(dt: number, up: Vec, ground: Ground) {
+  private walk(dt: number, up: Vec, ground: Ground, support: number) {
     const tangent = { x: ground.normal.y, y: -ground.normal.x }
     const pos = this.body.translation()
     const groundSpeed = dot(ground.velocity, tangent)
     const wanted = clamp(-params.seekGain * dot(pos, tangent), -params.walkSpeed, params.walkSpeed)
     const wantedRelative = clamp(wanted - groundSpeed, -params.walkSpeed, params.walkSpeed)
     const relative = dot(this.body.linvel(), tangent) - groundSpeed
-    const deltaV = clamp(wantedRelative - relative, -params.grip * dt, params.grip * dt)
+    const maxDeltaV = params.grip * support * dt
+    const deltaV = clamp(wantedRelative - relative, -maxDeltaV, maxDeltaV)
     const impulse = this.body.mass() * deltaV
     const lever = RIDE_HEIGHT * params.gripLean
     this.body.applyImpulseAtPoint(

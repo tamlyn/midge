@@ -9,7 +9,7 @@ import { showStartScreen } from './start'
 import { createTuningPanel, loadParams } from './tuning'
 import { View } from './view'
 
-const STEP = 1 / 120
+const STEP = 1 / 240
 const MAX_FRAME_TIME = 0.1
 
 loadParams()
@@ -43,15 +43,19 @@ if (import.meta.env.DEV)
 
 let accumulator = 0
 let lastTime = performance.now()
+let lastPanOffset = pan.offsetAt(lastTime)
 
 function frame(now: number) {
   accumulator += Math.min((now - lastTime) / 1000, MAX_FRAME_TIME)
   lastTime = now
 
-  const delta = pan.takeDelta()
-  if (game.status === 'playing') game.world.pan(view.pixelsToMetres(delta))
-
+  let stepTime = now - accumulator * 1000
   while (accumulator >= STEP) {
+    stepTime += STEP * 1000
+    const panOffset = pan.offsetAt(stepTime - params.panLatency)
+    const delta = { x: panOffset.x - lastPanOffset.x, y: panOffset.y - lastPanOffset.y }
+    lastPanOffset = panOffset
+    if (game.status === 'playing') game.world.pan(view.pixelsToMetres(delta))
     motion.update(STEP)
     game.step(STEP, view.halfExtents, motion.gravityDirection)
     accumulator -= STEP

@@ -8,7 +8,12 @@ export const definitions = {
   gravity: { folder: 'World', value: 20, min: 0, max: 60 },
   worldFriction: { folder: 'World', value: 0.9, min: 0, max: 2 },
 
-  panSmoothing: { folder: 'Pan', value: 0.04, min: 0, max: 0.2 },
+  // How far behind the finger the world follows, in ms. Pointer events arrive
+  // in bursts, so some delay is needed to interpolate a smooth path.
+  panLatency: { folder: 'Pan', value: 20, min: 0, max: 100 },
+  // Caps world speed so very fast swipes can't move a wall through the character
+  // in a single physics step.
+  maxPanSpeed: { folder: 'Pan', value: 40, min: 5, max: 200 },
   panGlide: { folder: 'Pan', value: true },
   // Exponential decay rate of glide speed, per second.
   panGlideDecay: { folder: 'Pan', value: 4, min: 0.5, max: 20 },
@@ -41,7 +46,7 @@ export const definitions = {
   // Maximum acceleration the feet can apply relative to the ground.
   grip: { folder: 'Walk', value: 25, min: 0, max: 100 },
   // Where grip pushes, from centre of mass (0) to the feet (1). Higher leans more.
-  gripLean: { folder: 'Walk', value: 0.25, min: 0, max: 1 },
+  gripLean: { folder: 'Walk', value: 0.45, min: 0, max: 1 },
 } satisfies Record<string, Definition>
 
 export type Params = {

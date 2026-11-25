@@ -48,14 +48,18 @@ export class World {
   }
 
   // Moved by velocity rather than teleporting so contacts see the motion and
-  // push the character instead of tunnelling. Pointer events often arrive less
-  // often than frames, so the world eases towards the target over a short time
-  // rather than lurching once per event.
+  // push the character instead of tunnelling.
   step(dt: number) {
     this.stepGlide(dt)
     const pos = this.body.translation()
-    const t = Math.max(dt, params.panSmoothing)
-    this.body.setLinvel({ x: (this.target.x - pos.x) / t, y: (this.target.y - pos.y) / t }, true)
+    let vx = (this.target.x - pos.x) / dt
+    let vy = (this.target.y - pos.y) / dt
+    const speed = Math.hypot(vx, vy)
+    if (speed > params.maxPanSpeed) {
+      vx *= params.maxPanSpeed / speed
+      vy *= params.maxPanSpeed / speed
+    }
+    this.body.setLinvel({ x: vx, y: vy }, true)
     for (const c of this.colliders) c.setFriction(params.worldFriction)
   }
 
