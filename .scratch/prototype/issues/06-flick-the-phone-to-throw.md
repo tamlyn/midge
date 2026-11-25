@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Tuning panel and pan glide), 05 (Tilt changes gravity)
 
-**Status:** ready-for-agent
+**Status:** done (gain needs tuning on a real device)
 
 - [ ] Phone linear acceleration (gravity excluded) is mapped into screen coordinates and applied to the character as `-mass × acceleration × gain`
 - [ ] Input is low-pass filtered, has a dead zone so normal hand movement and walking do nothing, and is clamped

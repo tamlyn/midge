@@ -67,6 +67,12 @@ export class Character {
     if (!recovering) this.state = support > 0 ? 'standing' : 'airborne'
   }
 
+  // Applies an acceleration to the whole character, e.g. from the phone moving.
+  push(dt: number, accel: Vec) {
+    const m = this.body.mass() * dt
+    this.body.applyImpulse({ x: accel.x * m, y: accel.y * m }, true)
+  }
+
   // Tipping past the knockdown angle leaves the character limp for a while,
   // then its muscles (upright torque and ride spring) ramp back in to stand it
   // up. Returns the current muscle strength from 0 to 1.

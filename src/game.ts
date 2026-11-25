@@ -28,10 +28,13 @@ export class Game {
     this.character = new Character(this.physics, { x: 0, y: 0 })
   }
 
-  step(dt: number, halfExtents: Vec, down: Vec) {
+  // The world is fixed to the phone, so when the phone accelerates only the
+  // character feels it, as an opposite push like a passenger in a braking car.
+  step(dt: number, halfExtents: Vec, down: Vec, phoneAcceleration: Vec) {
     this.physics.gravity = { x: down.x * params.gravity, y: down.y * params.gravity }
     this.world.step(dt)
     this.character.update(dt, this.physics.gravity)
+    this.character.push(dt, inertialAcceleration(phoneAcceleration))
     this.physics.step()
     if (this.status === 'playing') this.checkRules(dt, halfExtents)
   }
@@ -55,6 +58,14 @@ export class Game {
   free() {
     this.physics.free()
   }
+}
+
+function inertialAcceleration(phone: Vec): Vec {
+  const a = { x: -phone.x * params.flickGain, y: -phone.y * params.flickGain }
+  const magnitude = Math.hypot(a.x, a.y)
+  if (magnitude <= params.flickMaxAccel) return a
+  const k = params.flickMaxAccel / magnitude
+  return { x: a.x * k, y: a.y * k }
 }
 
 export function isOffscreen(p: Vec, halfExtents: Vec): boolean {

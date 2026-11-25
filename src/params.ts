@@ -37,6 +37,14 @@ export const definitions = {
   // direction is kept.
   tiltFlatThreshold: { folder: 'Tilt', value: 3, min: 0, max: 9 },
 
+  // Multiplies the phone's acceleration into the push on the character.
+  flickGain: { folder: 'Flick', value: 5, min: 0, max: 20 },
+  // Phone acceleration (m/s²) ignored as hand jitter.
+  flickDeadZone: { folder: 'Flick', value: 3, min: 0, max: 20 },
+  flickSmoothing: { folder: 'Flick', value: 0.02, min: 0, max: 0.2 },
+  // Cap on the push, in m/s², so a stumble with the phone can't launch it.
+  flickMaxAccel: { folder: 'Flick', value: 150, min: 0, max: 500 },
+
   // Seconds the character may be fully off-screen before the room restarts.
   offscreenGrace: { folder: 'Rules', value: 1, min: 0, max: 5 },
 

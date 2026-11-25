@@ -57,7 +57,7 @@ function frame(now: number) {
     lastPanOffset = panOffset
     if (game.status === 'playing') game.world.pan(view.pixelsToMetres(delta))
     motion.update(STEP)
-    game.step(STEP, view.halfExtents, motion.gravityDirection)
+    game.step(STEP, view.halfExtents, motion.gravityDirection, motion.phoneAcceleration)
     accumulator -= STEP
   }
   if (game.status === 'lost') restart()

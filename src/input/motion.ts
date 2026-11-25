@@ -2,14 +2,23 @@ import type { Vec } from '../level'
 import { params } from '../params'
 
 const KEY_ROTATE_SPEED = Math.PI / 2
+// The space-bar flick: the phone accelerates upwards, then stops as sharply.
+const KEY_FLICK_ACCEL = 30
+const KEY_FLICK_PHASE = 0.08
 
 // Reads the phone's motion sensors in screen coordinates (x right, y up), with
-// arrow keys standing in for tilt on desktop.
+// arrow keys standing in for tilt and space for a flick on desktop.
 export class MotionInput {
+  // The phone's own acceleration (gravity excluded), smoothed and with small
+  // movements ignored, in m/s².
+  phoneAcceleration: Vec = { x: 0, y: 0 }
+
   // Angle of the gravity direction, 0 meaning straight down the screen.
   private gravityAngle = 0
   private sensorAngle: number | null = null
+  private sensorAcceleration: Vec = { x: 0, y: 0 }
   private keys = { left: false, right: false }
+  private keyFlickTime: number | null = null
 
   constructor() {
     window.addEventListener('devicemotion', (e) => this.onMotion(e))
@@ -35,6 +44,27 @@ export class MotionInput {
       const k = params.tiltSmoothing > 0 ? 1 - Math.exp(-dt / params.tiltSmoothing) : 1
       this.gravityAngle += diff * k
     }
+
+    this.updatePhoneAcceleration(dt)
+  }
+
+  private updatePhoneAcceleration(dt: number) {
+    let raw = this.sensorAcceleration
+    if (this.keyFlickTime !== null) {
+      const down = this.gravityDirection
+      const a = this.keyFlickTime < KEY_FLICK_PHASE ? -KEY_FLICK_ACCEL : KEY_FLICK_ACCEL
+      raw = { x: raw.x + down.x * a, y: raw.y + down.y * a }
+      this.keyFlickTime += dt
+      if (this.keyFlickTime > KEY_FLICK_PHASE * 2) this.keyFlickTime = null
+    }
+
+    const magnitude = Math.hypot(raw.x, raw.y)
+    const kept = magnitude > params.flickDeadZone ? (magnitude - params.flickDeadZone) / magnitude : 0
+    const k = params.flickSmoothing > 0 ? 1 - Math.exp(-dt / params.flickSmoothing) : 1
+    this.phoneAcceleration = {
+      x: this.phoneAcceleration.x + (raw.x * kept - this.phoneAcceleration.x) * k,
+      y: this.phoneAcceleration.y + (raw.y * kept - this.phoneAcceleration.y) * k,
+    }
   }
 
   private onMotion(e: DeviceMotionEvent) {
@@ -43,6 +73,8 @@ export class MotionInput {
     // The sensor reports the reaction to gravity, so negate it. Subtracting
     // linear acceleration keeps flicks from swinging gravity around.
     const linear = e.acceleration
+    if (linear?.x != null && linear.y != null)
+      this.sensorAcceleration = toScreen({ x: linear.x, y: linear.y })
     const down = toScreen({
       x: -(withGravity.x - (linear?.x ?? 0)),
       y: -(withGravity.y - (linear?.y ?? 0)),
@@ -53,6 +85,7 @@ export class MotionInput {
   }
 
   private onKey(key: string, pressed: boolean) {
+    if (key === ' ' && pressed && this.keyFlickTime === null) this.keyFlickTime = 0
     if (key === 'ArrowLeft') this.keys.left = pressed
     if (key === 'ArrowRight') this.keys.right = pressed
   }
