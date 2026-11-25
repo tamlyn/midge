@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier2d-compat'
 import { Character, RIDE_HEIGHT } from './character'
 import type { Level, Vec } from './level'
+import { Limbs } from './limbs'
 import { params } from './params'
 import { World } from './world'
 
@@ -20,6 +21,7 @@ export class Game {
   readonly physics: RAPIER.World
   readonly world: World
   readonly character: Character
+  readonly limbs: Limbs
   status: Status = 'playing'
   private offscreenTime = 0
 
@@ -30,16 +32,21 @@ export class Game {
     // the spawn point there.
     this.world = new World(this.physics, level, { x: -level.spawn.x, y: -level.spawn.y })
     this.character = new Character(this.physics, { x: 0, y: 0 })
+    this.limbs = new Limbs(this.character)
   }
 
   step(dt: number, halfExtents: Vec, down: Vec, phoneAcceleration: Vec) {
-    this.physics.gravity = { x: down.x * params.gravity, y: down.y * params.gravity }
+    const gravity = { x: down.x * params.gravity, y: down.y * params.gravity }
+    const inertial = inertialAcceleration(phoneAcceleration)
+    this.physics.gravity = gravity
     this.world.step(dt)
-    this.character.update(dt, this.physics.gravity)
-    this.character.push(dt, inertialAcceleration(phoneAcceleration))
+    this.character.update(dt, gravity)
+    this.character.push(dt, inertial)
     this.character.push(dt, airResistance(this.character.body.linvel()))
     if (this.character.state === 'airborne') this.character.limitSpeed(params.topSpeed)
     this.physics.step()
+    const limbAccel = { x: gravity.x + inertial.x, y: gravity.y + inertial.y }
+    this.limbs.update(dt, this.character, this.world, limbAccel, down)
     if (this.status === 'playing') this.checkRules(dt, halfExtents)
   }
 

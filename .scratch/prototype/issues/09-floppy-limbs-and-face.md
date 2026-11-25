@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Pan the world on desktop)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Arms and legs are chains with an elbow/knee joint, simulated separately from Rapier
 - [ ] Limb points collide with the level geometry (including while the world is moving) and don't pass through floors or walls

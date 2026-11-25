@@ -1,5 +1,6 @@
-import { RIDE_HEIGHT, TORSO_HALF_HEIGHT, TORSO_RADIUS, type Character } from './character'
+import { TORSO_HALF_HEIGHT, TORSO_RADIUS, type Character } from './character'
 import { isOffscreen, type Game } from './game'
+import { toScreen, type Limb, type Limbs } from './limbs'
 import type { View } from './view'
 import type { World } from './world'
 
@@ -19,7 +20,7 @@ export function render(view: View, game: Game) {
   drawLevel(ctx, world)
   ctx.restore()
 
-  drawCharacter(ctx, character)
+  drawCharacter(ctx, character, game.limbs)
   if (isOffscreen(character.position, view.halfExtents)) drawOffscreenArrow(view, character)
   if (game.status === 'won') drawMessage(view, 'Done', 'Tap to play again')
 }
@@ -103,35 +104,73 @@ function drawLevel(ctx: CanvasRenderingContext2D, world: World) {
   ctx.fill()
 }
 
-// Placeholder legs until the limb simulation exists.
-function drawCharacter(ctx: CanvasRenderingContext2D, character: Character) {
+const SKIN = '#f2efe6'
+const FAR_SKIN = '#b9b5ab'
+const OUTLINE = '#1d2230'
+const LIMB_WIDTH = 0.09
+const OUTLINE_WIDTH = 0.03
+
+function drawCharacter(ctx: CanvasRenderingContext2D, character: Character, limbs: Limbs) {
+  for (const limb of limbs.limbs) if (limb.side === 'far') drawLimb(ctx, limb, FAR_SKIN)
+
   const p = character.body.translation()
   const r = TORSO_RADIUS
   const half = TORSO_HALF_HEIGHT
-  const angle = character.body.rotation()
-  const hip = { x: p.x + Math.sin(angle) * (half + r * 0.5), y: p.y - Math.cos(angle) * (half + r * 0.5) }
-  const foot = character.ground?.point ?? {
-    x: hip.x + Math.sin(angle) * (RIDE_HEIGHT - half - r * 0.5),
-    y: hip.y - Math.cos(angle) * (RIDE_HEIGHT - half - r * 0.5),
-  }
-  ctx.strokeStyle = '#f2efe6'
-  ctx.lineWidth = 0.08
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  for (const side of [-0.1, 0.1]) {
-    ctx.moveTo(hip.x + side, hip.y)
-    ctx.lineTo(foot.x + side, foot.y)
-  }
-  ctx.stroke()
-
   ctx.save()
   ctx.translate(p.x, p.y)
   ctx.rotate(character.body.rotation())
-  ctx.fillStyle = '#f2efe6'
+  ctx.fillStyle = SKIN
   ctx.beginPath()
   ctx.arc(0, half, r, 0, Math.PI)
   ctx.arc(0, -half, r, Math.PI, Math.PI * 2)
   ctx.closePath()
   ctx.fill()
+  ctx.strokeStyle = OUTLINE
+  ctx.lineWidth = OUTLINE_WIDTH
+  ctx.stroke()
   ctx.restore()
+  drawFace(ctx, character, limbs.facing)
+
+  for (const limb of limbs.limbs) if (limb.side === 'near') drawLimb(ctx, limb, SKIN)
+}
+
+function drawLimb(ctx: CanvasRenderingContext2D, limb: Limb, colour: string) {
+  const [a, b, c] = limb.points
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(a.pos.x, a.pos.y)
+  ctx.lineTo(b.pos.x, b.pos.y)
+  ctx.lineTo(c.pos.x, c.pos.y)
+  ctx.strokeStyle = OUTLINE
+  ctx.lineWidth = LIMB_WIDTH + OUTLINE_WIDTH * 2
+  ctx.stroke()
+  ctx.strokeStyle = colour
+  ctx.lineWidth = LIMB_WIDTH
+  ctx.stroke()
+}
+
+// Eyes sit towards the facing side; pupils look where the character is going,
+// in screen space, so they keep looking the right way as the body tumbles.
+function drawFace(ctx: CanvasRenderingContext2D, character: Character, facing: number) {
+  const v = character.body.linvel()
+  const speed = Math.hypot(v.x, v.y)
+  const look =
+    speed > 0.5
+      ? { x: (v.x / speed) * Math.min(1, speed / 3), y: (v.y / speed) * Math.min(1, speed / 3) }
+      : { x: 0, y: 0 }
+  for (const dx of [0.02, 0.13]) {
+    const eye = toScreen(character, { x: facing * dx, y: 0.17 })
+    ctx.fillStyle = '#fff'
+    ctx.strokeStyle = '#2a2a2a'
+    ctx.lineWidth = 0.012
+    ctx.beginPath()
+    ctx.arc(eye.x, eye.y, 0.055, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = '#1d2230'
+    ctx.beginPath()
+    ctx.arc(eye.x + look.x * 0.025 + facing * 0.012, eye.y + look.y * 0.025, 0.025, 0, Math.PI * 2)
+    ctx.fill()
+  }
 }
