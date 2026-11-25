@@ -13,10 +13,21 @@ export const definitions = {
   // Exponential decay rate of glide speed, per second.
   panGlideDecay: { folder: 'Pan', value: 4, min: 0.5, max: 20 },
 
-  characterFriction: { folder: 'Character', value: 0.9, min: 0, max: 2 },
+  characterFriction: { folder: 'Character', value: 0.5, min: 0, max: 2 },
   uprightStiffness: { folder: 'Character', value: 150, min: 0, max: 600 },
   uprightDamping: { folder: 'Character', value: 17, min: 0, max: 60 },
-  uprightMaxAccel: { folder: 'Character', value: 60, min: 0, max: 300 },
+  uprightMaxAccel: { folder: 'Character', value: 100, min: 0, max: 300 },
+  rideStiffness: { folder: 'Character', value: 350, min: 0, max: 1500 },
+  rideDamping: { folder: 'Character', value: 25, min: 0, max: 100 },
+  maxSlopeDegrees: { folder: 'Character', value: 50, min: 0, max: 89 },
+
+  walkSpeed: { folder: 'Walk', value: 2.5, min: 0, max: 10 },
+  // How quickly the character heads for the centre: target speed per metre away.
+  seekGain: { folder: 'Walk', value: 3, min: 0, max: 20 },
+  // Maximum acceleration the feet can apply relative to the ground.
+  grip: { folder: 'Walk', value: 25, min: 0, max: 100 },
+  // Where grip pushes, from centre of mass (0) to the feet (1). Higher leans more.
+  gripLean: { folder: 'Walk', value: 0.15, min: 0, max: 1 },
 } satisfies Record<string, Definition>
 
 export type Params = {

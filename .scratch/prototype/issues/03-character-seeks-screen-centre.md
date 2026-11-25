@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Pan the world on desktop)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Walking is computed relative to the current gravity direction, not screen axes, so it keeps working once tilt exists
 - [ ] Walking only happens when grounded; no air control

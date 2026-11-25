@@ -17,9 +17,10 @@ export interface Level {
   flag: Vec
 }
 
-// The main floor's top is y = 0. The character is 1.2 m tall.
+// The main floor's top is y = 0. The character is 1.2 m tall and its spawn is
+// the centre of its torso.
 export const sandbox: Level = {
-  spawn: { x: 0, y: 0.6 },
+  spawn: { x: 0, y: 0.9 },
   flag: { x: 47, y: 11 },
   blocks: [
     { x: -11, y: -1, w: 1, h: 9 },

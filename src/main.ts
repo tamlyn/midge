@@ -30,7 +30,7 @@ const character = new Character(physics, { x: 0, y: 0 })
 pan.onPress = () => world.stop()
 pan.onRelease = (velocity) => world.release(view.pixelsToMetres(velocity))
 
-if (import.meta.env.DEV) Object.assign(window, { game: { physics, world, character } })
+if (import.meta.env.DEV) Object.assign(window, { game: { physics, world, character, params } })
 
 let accumulator = 0
 let lastTime = performance.now()

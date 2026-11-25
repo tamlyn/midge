@@ -1,4 +1,4 @@
-import { CHARACTER_HEIGHT, CHARACTER_RADIUS, type Character } from './character'
+import { RIDE_HEIGHT, TORSO_HALF_HEIGHT, TORSO_RADIUS, type Character } from './character'
 import type { View } from './view'
 import type { World } from './world'
 
@@ -59,10 +59,27 @@ function drawLevel(ctx: CanvasRenderingContext2D, world: World) {
   ctx.fill()
 }
 
+// Placeholder legs until the limb simulation exists.
 function drawCharacter(ctx: CanvasRenderingContext2D, character: Character) {
   const p = character.body.translation()
-  const r = CHARACTER_RADIUS
-  const half = CHARACTER_HEIGHT / 2 - r
+  const r = TORSO_RADIUS
+  const half = TORSO_HALF_HEIGHT
+  const angle = character.body.rotation()
+  const hip = { x: p.x + Math.sin(angle) * (half + r * 0.5), y: p.y - Math.cos(angle) * (half + r * 0.5) }
+  const foot = character.ground?.point ?? {
+    x: hip.x + Math.sin(angle) * (RIDE_HEIGHT - half - r * 0.5),
+    y: hip.y - Math.cos(angle) * (RIDE_HEIGHT - half - r * 0.5),
+  }
+  ctx.strokeStyle = '#f2efe6'
+  ctx.lineWidth = 0.08
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  for (const side of [-0.1, 0.1]) {
+    ctx.moveTo(hip.x + side, hip.y)
+    ctx.lineTo(foot.x + side, foot.y)
+  }
+  ctx.stroke()
+
   ctx.save()
   ctx.translate(p.x, p.y)
   ctx.rotate(character.body.rotation())
