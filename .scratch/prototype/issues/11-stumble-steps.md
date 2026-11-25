@@ -4,7 +4,7 @@
 
 **Blocked by:** 10 (Pose-driven animation)
 
-**Status:** ready-for-agent
+**Status:** done as part of 10: walking already places steps at the capture point, so stumbles use the same rule
 
 - [ ] A step is triggered when the capture point leaves the area of support between the feet
 - [ ] The step targets the capture point projected onto the ground, relative to the moving world

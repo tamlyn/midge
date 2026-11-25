@@ -32,7 +32,7 @@ export class Game {
     // the spawn point there.
     this.world = new World(this.physics, level, { x: -level.spawn.x, y: -level.spawn.y })
     this.character = new Character(this.physics, { x: 0, y: 0 })
-    this.limbs = new Limbs(this.character)
+    this.limbs = new Limbs(this.physics, this.character)
   }
 
   step(dt: number, halfExtents: Vec, down: Vec, phoneAcceleration: Vec) {
@@ -46,7 +46,7 @@ export class Game {
     if (this.character.state === 'airborne') this.character.limitSpeed(params.topSpeed)
     this.physics.step()
     const limbAccel = { x: gravity.x + inertial.x, y: gravity.y + inertial.y }
-    this.limbs.update(dt, this.character, this.world, limbAccel, down)
+    this.limbs.update(dt, this.character, this.world, limbAccel, gravity)
     if (this.status === 'playing') this.checkRules(dt, halfExtents)
   }
 

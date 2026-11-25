@@ -1,0 +1,361 @@
+import RAPIER from '@dimforge/rapier2d-compat'
+import { clamp, dot, RIDE_HEIGHT, type Character } from './character'
+import type { Vec } from './level'
+import type { Limb } from './limbs'
+import type { World } from './world'
+
+// Decides what each limb's muscles aim for and how hard they pull, from the
+// character's state.
+
+// Time constant for blending muscle strength between poses.
+const BLEND_TIME = 0.08
+
+const LEG_STRENGTH = 1
+const ARM_STRENGTH = 0.5
+// Nearly limp in the air so limbs flail, but not quite, so they don't tangle.
+const FLAIL_STRENGTH = 0.04
+const REACH_STRENGTH = 0.35
+const FALLING_ARMS_STRENGTH = 0.15
+const SCRAMBLE_STRENGTH = 0.6
+
+const STEP_HEIGHT = 0.12
+const MIN_SWING_TIME = 0.12
+const MAX_SWING_TIME = 0.25
+// How far the capture point may stray outside the feet before a step.
+const SUPPORT_MARGIN = 0.05
+// Steps land a little beyond the capture point so the next one isn't immediate.
+const STEP_OVERSHOOT = 0.1
+const MAX_STEP = 0.5
+// Feet under a standing character sit this far either side of the hips.
+const STANCE = 0.08
+
+const ARM_SWING_GAIN = 1.5
+const ARM_BALANCE_GAIN = 2.5
+const ARM_SPIN_GAIN = 0.15
+const FALL_SPEED_FOR_ARMS_UP = 3
+const LANDING_SPEED_FOR_REACH = 1
+
+interface Swing {
+  from: Vec
+  to: Vec
+  t: number
+  duration: number
+}
+
+// Foot positions are kept relative to the level, so planted feet move with the
+// world rather than sliding.
+interface Gait {
+  planted: Vec | null
+  swing: Swing | null
+}
+
+interface Frame {
+  down: Vec
+  up: Vec
+  right: Vec
+  g: number
+  offset: Vec
+}
+
+export class Pose {
+  // 1 when facing right, -1 when facing left.
+  facing = 1
+
+  private readonly physics: RAPIER.World
+  private readonly character: Character
+  private readonly gaits = new Map<Limb, Gait>()
+  private readonly desired = new Map<Limb, number>()
+
+  constructor(physics: RAPIER.World, character: Character) {
+    this.physics = physics
+    this.character = character
+  }
+
+  apply(dt: number, limbs: Limb[], world: World, gravity: Vec) {
+    const g = Math.hypot(gravity.x, gravity.y) || 1
+    const down = { x: gravity.x / g, y: gravity.y / g }
+    const frame: Frame = {
+      down,
+      up: { x: -down.x, y: -down.y },
+      right: { x: -down.y, y: down.x },
+      g,
+      offset: world.offset,
+    }
+    this.updateFacing(frame)
+
+    const legs = limbs.filter((l) => l.kind === 'leg')
+    const arms = limbs.filter((l) => l.kind === 'arm')
+    switch (this.character.state) {
+      case 'standing':
+        this.walk(dt, legs, frame)
+        for (const arm of arms) this.swingArm(arm, legs, frame)
+        break
+      case 'airborne':
+        this.clearGait()
+        for (const leg of legs) this.airborneLeg(leg, frame)
+        for (const arm of arms) this.airborneArm(arm, frame)
+        break
+      case 'down':
+        this.clearGait()
+        for (const limb of limbs) this.relax(limb)
+        break
+      case 'gettingUp':
+        this.clearGait()
+        for (const limb of limbs) this.scramble(limb, frame)
+        break
+    }
+
+    const k = 1 - Math.exp(-dt / BLEND_TIME)
+    for (const limb of limbs) {
+      const target = this.desired.get(limb) ?? limb.strength
+      limb.strength += (target - limb.strength) * k
+    }
+  }
+
+  private updateFacing(frame: Frame) {
+    const along = this.relativeSpeed(frame)
+    if (Math.abs(along) > 0.3) this.facing = Math.sign(along)
+  }
+
+  // Speed along the ground relative to it.
+  private relativeSpeed(frame: Frame): number {
+    const v = this.character.body.linvel()
+    const gv = this.character.ground?.velocity ?? { x: 0, y: 0 }
+    return dot({ x: v.x - gv.x, y: v.y - gv.y }, frame.right)
+  }
+
+  private walk(dt: number, legs: Limb[], frame: Frame) {
+    const hip = midpoint(legs[0].points[0].pos, legs[1].points[0].pos)
+    const speed = this.relativeSpeed(frame)
+    // Where the hips would have to be over a foot to stop dead: the step
+    // placement that keeps a moving body from falling.
+    const captureTime = Math.sqrt(RIDE_HEIGHT / frame.g)
+    const capture = dot(hip, frame.right) + speed * captureTime
+
+    const gaits = legs.map((leg, i) => {
+      const gait = this.gait(leg)
+      if (!gait.planted && !gait.swing) {
+        const spot = this.groundBelow(add(hip, scale(frame.right, i === 0 ? -STANCE : STANCE)), frame)
+        if (spot) gait.planted = sub(spot, frame.offset)
+      }
+      if (gait.swing) {
+        gait.swing.t += dt / gait.swing.duration
+        if (gait.swing.t >= 1) {
+          gait.planted = gait.swing.to
+          gait.swing = null
+        }
+      }
+      return gait
+    })
+
+    // An overstretched leg steps at once; otherwise one foot steps at a time.
+    const reach = legs[0].lengths[0] + legs[0].lengths[1]
+    const stretched = gaits.findIndex(
+      (gt, i) => gt.planted && distance(add(gt.planted, frame.offset), legs[i].points[0].pos) > reach,
+    )
+    if (stretched >= 0 || gaits.every((gt) => !gt.swing)) {
+      const feet = gaits.map((gt) => (gt.planted ? dot(add(gt.planted, frame.offset), frame.right) : capture))
+      const outside =
+        capture < Math.min(...feet) - SUPPORT_MARGIN || capture > Math.max(...feet) + SUPPORT_MARGIN
+      if (outside || stretched >= 0) {
+        // Step with the foot furthest from where support is needed.
+        const i = stretched >= 0 ? stretched : Math.abs(feet[0] - capture) > Math.abs(feet[1] - capture) ? 0 : 1
+        const hipAlong = dot(hip, frame.right)
+        const along = clamp(capture + Math.sign(speed) * STEP_OVERSHOOT, hipAlong - MAX_STEP, hipAlong + MAX_STEP)
+        const spot = this.groundBelow(add(hip, scale(frame.right, along - hipAlong)), frame)
+        const from = gaits[i].planted
+        if (spot && from) {
+          gaits[i].swing = {
+            from,
+            to: sub(spot, frame.offset),
+            t: 0,
+            duration: clamp(MAX_SWING_TIME - Math.abs(speed) * 0.04, MIN_SWING_TIME, MAX_SWING_TIME),
+          }
+          gaits[i].planted = null
+        }
+      }
+    }
+
+    legs.forEach((leg, i) => {
+      const gait = gaits[i]
+      let foot: Vec | null = null
+      if (gait.swing) {
+        const { from, to, t } = gait.swing
+        const lift = Math.sin(Math.PI * t) * STEP_HEIGHT
+        foot = add(add(lerp(from, to, t), frame.offset), scale(frame.up, lift))
+      } else if (gait.planted) {
+        foot = add(gait.planted, frame.offset)
+      }
+      if (foot) {
+        // A foot left behind by a sudden lurch is dragged rather than letting
+        // the leg stretch.
+        foot = withinReach(leg.points[0].pos, foot, reach)
+        leg.pinnedEnd = foot
+        leg.targets = [solveKnee(leg, foot, scale(frame.right, this.facing)), foot]
+        this.desired.set(leg, LEG_STRENGTH)
+      } else {
+        leg.pinnedEnd = null
+        this.airborneLeg(leg, frame)
+      }
+    })
+  }
+
+  // Legs reach for the ground when it's coming up fast, otherwise flail.
+  private airborneLeg(leg: Limb, frame: Frame) {
+    leg.pinnedEnd = null
+    const root = leg.points[0].pos
+    const reach = leg.lengths[0] + leg.lengths[1]
+    const foot = add(root, add(scale(frame.down, reach * 0.95), scale(frame.right, this.facing * 0.05)))
+    leg.targets = [solveKnee(leg, foot, scale(frame.right, this.facing)), foot]
+    const falling = dot(this.character.body.linvel(), frame.down) > LANDING_SPEED_FOR_REACH
+    const groundNear = this.groundBelow(root, frame, 2) !== null
+    this.desired.set(leg, falling && groundNear ? REACH_STRENGTH : FLAIL_STRENGTH)
+  }
+
+  // Arms swing opposite the legs and throw out against a lean to balance.
+  private swingArm(arm: Limb, legs: Limb[], frame: Frame) {
+    const root = arm.points[0].pos
+    const opposite = legs.find((l) => l.side !== arm.side) ?? legs[0]
+    const footOffset = dot(sub(opposite.points[2].pos, opposite.points[0].pos), frame.right)
+    const tilt = this.tilt(frame)
+    const splay = arm.side === 'near' ? 0.15 : -0.1
+    const angle = clamp(
+      splay + footOffset * ARM_SWING_GAIN + tilt * ARM_BALANCE_GAIN + this.character.body.angvel() * ARM_SPIN_GAIN,
+      -2.6,
+      2.6,
+    )
+    this.pointArm(arm, root, rotate(frame.down, angle))
+    this.desired.set(arm, ARM_STRENGTH)
+  }
+
+  // Arms go up when falling, as if bracing; otherwise they flail.
+  private airborneArm(arm: Limb, frame: Frame) {
+    const falling = dot(this.character.body.linvel(), frame.down) > FALL_SPEED_FOR_ARMS_UP
+    const angle = arm.side === 'near' ? 2.4 : -2.4
+    this.pointArm(arm, arm.points[0].pos, rotate(frame.down, angle))
+    this.desired.set(arm, falling ? FALLING_ARMS_STRENGTH : FLAIL_STRENGTH)
+  }
+
+  private relax(limb: Limb) {
+    limb.pinnedEnd = null
+    this.desired.set(limb, 0)
+  }
+
+  // Arms push against the ground and legs tuck under while getting up.
+  private scramble(limb: Limb, frame: Frame) {
+    limb.pinnedEnd = null
+    const root = limb.points[0].pos
+    if (limb.kind === 'arm') {
+      const angle = limb.side === 'near' ? 0.5 : -0.5
+      this.pointArm(limb, root, rotate(frame.down, angle))
+    } else {
+      const foot = add(root, add(scale(frame.down, 0.35), scale(frame.right, this.facing * 0.12)))
+      limb.targets = [solveKnee(limb, foot, scale(frame.right, this.facing)), foot]
+    }
+    this.desired.set(limb, SCRAMBLE_STRENGTH)
+  }
+
+  private pointArm(arm: Limb, root: Vec, dir: Vec) {
+    arm.pinnedEnd = null
+    const [a, b] = arm.lengths
+    const elbow = add(root, scale(dir, a))
+    // A slight forward bend at the elbow.
+    const forearm = rotate(dir, 0.3 * this.facing)
+    arm.targets = [elbow, add(elbow, scale(forearm, b))]
+  }
+
+  // Angle of the body from upright, positive when rotated anticlockwise.
+  private tilt(frame: Frame): number {
+    const upAngle = Math.atan2(-frame.up.x, frame.up.y)
+    const a = this.character.body.rotation() - upAngle
+    return Math.atan2(Math.sin(a), Math.cos(a))
+  }
+
+  private gait(leg: Limb): Gait {
+    let gait = this.gaits.get(leg)
+    if (!gait) {
+      gait = { planted: null, swing: null }
+      this.gaits.set(leg, gait)
+    }
+    return gait
+  }
+
+  private clearGait() {
+    this.gaits.clear()
+  }
+
+  // Ground directly below a point (along gravity), searching from a little
+  // above it so a point just inside a step still finds its top.
+  private groundBelow(point: Vec, frame: Frame, maxDistance = RIDE_HEIGHT + 0.5): Vec | null {
+    const lift = 0.5
+    const origin = add(point, scale(frame.up, lift))
+    const hit = this.physics.castRay(
+      new RAPIER.Ray(origin, frame.down),
+      maxDistance + lift,
+      true,
+      undefined,
+      undefined,
+      undefined,
+      this.character.body,
+    )
+    return hit ? add(origin, scale(frame.down, hit.timeOfImpact)) : null
+  }
+}
+
+// Places the knee for a two-segment leg reaching from its root to `foot`,
+// bending towards `bend`.
+function solveKnee(leg: Limb, foot: Vec, bend: Vec): Vec {
+  const hip = leg.points[0].pos
+  const [a, b] = leg.lengths
+  const dx = foot.x - hip.x
+  const dy = foot.y - hip.y
+  const length = Math.hypot(dx, dy) || 1e-4
+  const d = clamp(length, 1e-4, a + b - 1e-4)
+  const ux = dx / length
+  const uy = dy / length
+  const along = (a * a - b * b + d * d) / (2 * d)
+  const h = Math.sqrt(Math.max(0, a * a - along * along))
+  let px = -uy
+  let py = ux
+  if (px * bend.x + py * bend.y < 0) {
+    px = -px
+    py = -py
+  }
+  return { x: hip.x + ux * along + px * h, y: hip.y + uy * along + py * h }
+}
+
+function withinReach(root: Vec, point: Vec, reach: number): Vec {
+  const d = distance(root, point)
+  return d <= reach ? point : lerp(root, point, reach / d)
+}
+
+function add(a: Vec, b: Vec): Vec {
+  return { x: a.x + b.x, y: a.y + b.y }
+}
+
+function sub(a: Vec, b: Vec): Vec {
+  return { x: a.x - b.x, y: a.y - b.y }
+}
+
+function scale(v: Vec, k: number): Vec {
+  return { x: v.x * k, y: v.y * k }
+}
+
+function lerp(a: Vec, b: Vec, t: number): Vec {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+}
+
+function midpoint(a: Vec, b: Vec): Vec {
+  return lerp(a, b, 0.5)
+}
+
+function distance(a: Vec, b: Vec): number {
+  return Math.hypot(a.x - b.x, a.y - b.y)
+}
+
+// Rotates anticlockwise by `angle` radians.
+function rotate(v: Vec, angle: number): Vec {
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }
+}

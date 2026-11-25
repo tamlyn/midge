@@ -160,7 +160,7 @@ function drawFace(ctx: CanvasRenderingContext2D, character: Character, facing: n
       ? { x: (v.x / speed) * Math.min(1, speed / 3), y: (v.y / speed) * Math.min(1, speed / 3) }
       : { x: 0, y: 0 }
   for (const dx of [0.02, 0.13]) {
-    const eye = toScreen(character, { x: facing * dx, y: 0.17 })
+    const eye = toScreen(character, { x: facing * dx, y: 0.2 })
     ctx.fillStyle = '#fff'
     ctx.strokeStyle = '#2a2a2a'
     ctx.lineWidth = 0.012
