@@ -20,6 +20,11 @@ export const definitions = {
   rideStiffness: { folder: 'Character', value: 350, min: 0, max: 1500 },
   rideDamping: { folder: 'Character', value: 25, min: 0, max: 100 },
   maxSlopeDegrees: { folder: 'Character', value: 50, min: 0, max: 89 },
+  // Fraction of the upright torque available in mid-air.
+  airUprightScale: { folder: 'Character', value: 0.3, min: 0, max: 1 },
+  knockdownDegrees: { folder: 'Character', value: 70, min: 10, max: 180 },
+  downDuration: { folder: 'Character', value: 0.8, min: 0, max: 3 },
+  getUpDuration: { folder: 'Character', value: 0.6, min: 0.05, max: 3 },
 
   // Time constant for following the phone's tilt, in seconds.
   tiltSmoothing: { folder: 'Tilt', value: 0.05, min: 0, max: 0.5 },
@@ -36,7 +41,7 @@ export const definitions = {
   // Maximum acceleration the feet can apply relative to the ground.
   grip: { folder: 'Walk', value: 25, min: 0, max: 100 },
   // Where grip pushes, from centre of mass (0) to the feet (1). Higher leans more.
-  gripLean: { folder: 'Walk', value: 0.15, min: 0, max: 1 },
+  gripLean: { folder: 'Walk', value: 0.25, min: 0, max: 1 },
 } satisfies Record<string, Definition>
 
 export type Params = {

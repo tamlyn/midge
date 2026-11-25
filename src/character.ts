@@ -21,12 +21,19 @@ export interface Ground {
   velocity: Vec
 }
 
+// Tilt below which a character getting up counts as back on its feet.
+const RECOVERED_TILT = 0.3
+
+export type CharacterState = 'standing' | 'airborne' | 'down' | 'gettingUp'
+
 export class Character {
   readonly body: RAPIER.RigidBody
   readonly collider: RAPIER.Collider
   ground: Ground | null = null
+  state: CharacterState = 'standing'
 
   private readonly physics: RAPIER.World
+  private downTime = 0
 
   constructor(physics: RAPIER.World, position: Vec) {
     this.physics = physics
@@ -51,12 +58,42 @@ export class Character {
       return
     }
     const up = { x: -gravity.x / g, y: -gravity.y / g }
-    this.applyUprightTorque(dt, up)
+    const strength = this.updateState(dt, up)
     this.ground = this.probeGround(up)
-    if (this.ground) {
-      this.applyRideSpring(dt, up, g, this.ground)
-      this.walk(dt, up, this.ground)
+    this.applyUprightTorque(dt, up, this.ground ? strength : strength * params.airUprightScale)
+    const recovering = this.state === 'down' || this.state === 'gettingUp'
+    if (this.ground && strength > 0) {
+      this.applyRideSpring(dt, up, g * strength, this.ground)
+      if (!recovering) this.walk(dt, up, this.ground)
     }
+    if (!recovering) this.state = this.ground ? 'standing' : 'airborne'
+  }
+
+  // Tipping past the knockdown angle leaves the character limp for a while,
+  // then its muscles (upright torque and ride spring) ramp back in to stand it
+  // up. Returns the current muscle strength from 0 to 1.
+  private updateState(dt: number, up: Vec): number {
+    const tilt = Math.abs(this.tiltError(up))
+    if (this.state === 'down' || this.state === 'gettingUp') {
+      this.downTime += dt
+      const ramp = clamp((this.downTime - params.downDuration) / params.getUpDuration, 0, 1)
+      if (ramp === 1 && tilt < RECOVERED_TILT) {
+        this.state = 'standing'
+        return 1
+      }
+      this.state = ramp > 0 ? 'gettingUp' : 'down'
+      return ramp
+    }
+    if (tilt > (params.knockdownDegrees * Math.PI) / 180) {
+      this.state = 'down'
+      this.downTime = 0
+      return 0
+    }
+    return 1
+  }
+
+  private tiltError(up: Vec): number {
+    return wrapAngle(this.body.rotation() - Math.atan2(-up.x, up.y))
   }
 
   private probeGround(up: Vec): Ground | null {
@@ -113,13 +150,13 @@ export class Character {
   }
 
   // A capped spring-damper towards "up", so big enough shoves still topple it.
-  private applyUprightTorque(dt: number, up: Vec) {
-    const targetAngle = Math.atan2(-up.x, up.y)
-    const error = wrapAngle(this.body.rotation() - targetAngle)
+  private applyUprightTorque(dt: number, up: Vec, strength: number) {
+    const error = this.tiltError(up)
+    const max = params.uprightMaxAccel * strength
     const accel = clamp(
-      -params.uprightStiffness * error - params.uprightDamping * this.body.angvel(),
-      -params.uprightMaxAccel,
-      params.uprightMaxAccel,
+      strength * (-params.uprightStiffness * error - params.uprightDamping * this.body.angvel()),
+      -max,
+      max,
     )
     this.body.applyTorqueImpulse(accel * this.body.effectiveAngularInertia() * dt, true)
   }

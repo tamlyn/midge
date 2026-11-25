@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Character seeks the screen centre)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] The upright torque is capped so it can be overcome; the character is "down" when its tilt from upright exceeds a threshold
 - [ ] While down, the centre-seeking walk is suspended
