@@ -1,16 +1,34 @@
-// Every tunable value lives here so the tuning panel can expose them all.
-// Units are metres, seconds and radians.
-export const params = {
-  gravity: 20,
+// Every tunable value is declared here; the tuning panel builds itself from
+// this list. Units are metres, seconds and radians.
+export type Definition =
+  | { folder: string; value: number; min: number; max: number }
+  | { folder: string; value: boolean }
 
-  panSmoothing: 0.04,
+export const definitions = {
+  gravity: { folder: 'World', value: 20, min: 0, max: 60 },
+  worldFriction: { folder: 'World', value: 0.9, min: 0, max: 2 },
 
-  uprightStiffness: 150,
-  uprightDamping: 17,
-  uprightMaxAccel: 60,
+  panSmoothing: { folder: 'Pan', value: 0.04, min: 0, max: 0.2 },
+  panGlide: { folder: 'Pan', value: true },
+  // Exponential decay rate of glide speed, per second.
+  panGlideDecay: { folder: 'Pan', value: 4, min: 0.5, max: 20 },
 
-  characterFriction: 0.9,
-  worldFriction: 0.9,
+  characterFriction: { folder: 'Character', value: 0.9, min: 0, max: 2 },
+  uprightStiffness: { folder: 'Character', value: 150, min: 0, max: 600 },
+  uprightDamping: { folder: 'Character', value: 17, min: 0, max: 60 },
+  uprightMaxAccel: { folder: 'Character', value: 60, min: 0, max: 300 },
+} satisfies Record<string, Definition>
+
+export type Params = {
+  -readonly [K in keyof typeof definitions]: (typeof definitions)[K]['value'] extends boolean
+    ? boolean
+    : number
 }
 
-export type Params = typeof params
+export function defaults(): Params {
+  const out: Record<string, number | boolean> = {}
+  for (const [key, def] of Object.entries(definitions)) out[key] = def.value
+  return out as Params
+}
+
+export const params: Params = defaults()

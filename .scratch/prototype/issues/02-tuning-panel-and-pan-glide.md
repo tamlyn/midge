@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Pan the world on desktop)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Corner button toggles the panel; panel doesn't intercept pans when hidden
 - [ ] Values save to localStorage and load on start; a "reset to defaults" action exists

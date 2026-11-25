@@ -4,17 +4,20 @@ import { PanInput } from './input/pan'
 import { sandbox } from './level'
 import { params } from './params'
 import { render } from './render'
+import { createTuningPanel, loadParams } from './tuning'
 import { View } from './view'
 import { World } from './world'
 
 const STEP = 1 / 120
 const MAX_FRAME_TIME = 0.1
 
+loadParams()
 await RAPIER.init()
 
 const canvas = document.getElementById('game') as HTMLCanvasElement
 const view = new View(canvas)
 const pan = new PanInput(canvas)
+createTuningPanel()
 
 const physics = new RAPIER.World({ x: 0, y: -params.gravity })
 physics.timestep = STEP
@@ -23,6 +26,9 @@ physics.timestep = STEP
 // the spawn point there.
 const world = new World(physics, sandbox, { x: -sandbox.spawn.x, y: -sandbox.spawn.y })
 const character = new Character(physics, { x: 0, y: 0 })
+
+pan.onPress = () => world.stop()
+pan.onRelease = (velocity) => world.release(view.pixelsToMetres(velocity))
 
 if (import.meta.env.DEV) Object.assign(window, { game: { physics, world, character } })
 
@@ -35,13 +41,13 @@ function frame(now: number) {
 
   world.pan(view.pixelsToMetres(pan.takeDelta()))
 
-  const steps = Math.floor(accumulator / STEP)
-  for (let i = 0; i < steps; i++) {
+  while (accumulator >= STEP) {
+    physics.gravity = { x: 0, y: -params.gravity }
     world.step(STEP)
     character.update(STEP, physics.gravity)
     physics.step()
+    accumulator -= STEP
   }
-  accumulator -= steps * STEP
 
   render(view, world, character)
   requestAnimationFrame(frame)

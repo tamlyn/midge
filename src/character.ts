@@ -14,14 +14,13 @@ export class Character {
       RAPIER.RigidBodyDesc.dynamic().setTranslation(position.x, position.y).setCcdEnabled(true),
     )
     this.collider = physics.createCollider(
-      RAPIER.ColliderDesc.capsule(CHARACTER_HEIGHT / 2 - CHARACTER_RADIUS, CHARACTER_RADIUS)
-        .setFriction(params.characterFriction)
-        .setDensity(1),
+      RAPIER.ColliderDesc.capsule(CHARACTER_HEIGHT / 2 - CHARACTER_RADIUS, CHARACTER_RADIUS).setDensity(1),
       this.body,
     )
   }
 
   update(dt: number, gravity: Vec) {
+    this.collider.setFriction(params.characterFriction)
     this.applyUprightTorque(dt, gravity)
   }
 
