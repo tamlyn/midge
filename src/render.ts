@@ -161,6 +161,8 @@ function drawFace(ctx: CanvasRenderingContext2D, character: Character, facing: n
       : { x: 0, y: 0 }
   for (const dx of [0.02, 0.13]) {
     const eye = toScreen(character, { x: facing * dx, y: 0.2 })
+    // At rest the pupils sit towards the facing side, turning with the body.
+    const pupil = toScreen(character, { x: facing * (dx + 0.012), y: 0.2 })
     ctx.fillStyle = '#fff'
     ctx.strokeStyle = '#2a2a2a'
     ctx.lineWidth = 0.012
@@ -170,7 +172,7 @@ function drawFace(ctx: CanvasRenderingContext2D, character: Character, facing: n
     ctx.stroke()
     ctx.fillStyle = '#1d2230'
     ctx.beginPath()
-    ctx.arc(eye.x + look.x * 0.025 + facing * 0.012, eye.y + look.y * 0.025, 0.025, 0, Math.PI * 2)
+    ctx.arc(pupil.x + look.x * 0.025, pupil.y + look.y * 0.025, 0.025, 0, Math.PI * 2)
     ctx.fill()
   }
 }

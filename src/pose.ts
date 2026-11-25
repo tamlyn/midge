@@ -25,7 +25,8 @@ const MAX_SWING_TIME = 0.25
 const SUPPORT_MARGIN = 0.05
 // Steps land a little beyond the capture point so the next one isn't immediate.
 const STEP_OVERSHOOT = 0.1
-const MAX_STEP = 0.5
+// Fraction of full leg length a step may reach, leaving the knee a little bent.
+const STEP_REACH = 0.95
 // Feet under a standing character sit this far either side of the hips.
 const STANCE = 0.08
 
@@ -161,7 +162,10 @@ export class Pose {
         // Step with the foot furthest from where support is needed.
         const i = stretched >= 0 ? stretched : Math.abs(feet[0] - capture) > Math.abs(feet[1] - capture) ? 0 : 1
         const hipAlong = dot(hip, frame.right)
-        const along = clamp(capture + Math.sign(speed) * STEP_OVERSHOOT, hipAlong - MAX_STEP, hipAlong + MAX_STEP)
+        const under = this.groundBelow(hip, frame)
+        const hipHeight = under ? dot(sub(hip, under), frame.up) : reach
+        const maxStep = Math.sqrt(Math.max(0, (reach * STEP_REACH) ** 2 - hipHeight ** 2))
+        const along = clamp(capture + Math.sign(speed) * STEP_OVERSHOOT, hipAlong - maxStep, hipAlong + maxStep)
         const spot = this.groundBelow(add(hip, scale(frame.right, along - hipAlong)), frame)
         const from = gaits[i].planted
         if (spot && from) {
@@ -180,9 +184,7 @@ export class Pose {
       const gait = gaits[i]
       let foot: Vec | null = null
       if (gait.swing) {
-        const { from, to, t } = gait.swing
-        const lift = Math.sin(Math.PI * t) * STEP_HEIGHT
-        foot = add(add(lerp(from, to, t), frame.offset), scale(frame.up, lift))
+        foot = add(swingPosition(gait.swing, frame), frame.offset)
       } else if (gait.planted) {
         foot = add(gait.planted, frame.offset)
       }
@@ -190,11 +192,10 @@ export class Pose {
         // A foot left behind by a sudden lurch is dragged rather than letting
         // the leg stretch.
         foot = withinReach(leg.points[0].pos, foot, reach)
-        leg.pinnedEnd = foot
+        leg.placed = true
         leg.targets = [solveKnee(leg, foot, scale(frame.right, this.facing)), foot]
         this.desired.set(leg, LEG_STRENGTH)
       } else {
-        leg.pinnedEnd = null
         this.airborneLeg(leg, frame)
       }
     })
@@ -202,7 +203,7 @@ export class Pose {
 
   // Legs reach for the ground when it's coming up fast, otherwise flail.
   private airborneLeg(leg: Limb, frame: Frame) {
-    leg.pinnedEnd = null
+    leg.placed = false
     const root = leg.points[0].pos
     const reach = leg.lengths[0] + leg.lengths[1]
     const foot = add(root, add(scale(frame.down, reach * 0.95), scale(frame.right, this.facing * 0.05)))
@@ -237,13 +238,13 @@ export class Pose {
   }
 
   private relax(limb: Limb) {
-    limb.pinnedEnd = null
+    limb.placed = false
     this.desired.set(limb, 0)
   }
 
   // Arms push against the ground and legs tuck under while getting up.
   private scramble(limb: Limb, frame: Frame) {
-    limb.pinnedEnd = null
+    limb.placed = false
     const root = limb.points[0].pos
     if (limb.kind === 'arm') {
       const angle = limb.side === 'near' ? 0.5 : -0.5
@@ -256,7 +257,7 @@ export class Pose {
   }
 
   private pointArm(arm: Limb, root: Vec, dir: Vec) {
-    arm.pinnedEnd = null
+    arm.placed = false
     const [a, b] = arm.lengths
     const elbow = add(root, scale(dir, a))
     // A slight forward bend at the elbow.
@@ -322,6 +323,19 @@ function solveKnee(leg: Limb, foot: Vec, bend: Vec): Vec {
     py = -py
   }
   return { x: hip.x + ux * along + px * h, y: hip.y + uy * along + py * h }
+}
+
+// The foot rises early and moves across late, so stepping up onto a ledge
+// clears its edge; it also arcs over the higher of the two ends.
+function swingPosition(swing: Swing, frame: Frame): Vec {
+  const { from, to, t } = swing
+  const delta = sub(to, from)
+  const rise = dot(delta, frame.up)
+  const across = sub(delta, scale(frame.up, rise))
+  const riseProgress = rise > 0 ? Math.sin((Math.PI / 2) * Math.min(1, t * 1.5)) : t * t
+  const acrossProgress = rise > 0 ? t * t : t
+  const arc = Math.sin(Math.PI * t) * STEP_HEIGHT
+  return add(from, add(scale(across, acrossProgress), scale(frame.up, rise * riseProgress + arc)))
 }
 
 function withinReach(root: Vec, point: Vec, reach: number): Vec {

@@ -37,8 +37,8 @@ interface Joint {
 
 const SKELETON: Joint[] = [
   { kind: 'arm', side: 'far', anchor: { x: -0.04, y: -0.02 }, lengths: [0.2, 0.2] },
-  { kind: 'leg', side: 'far', anchor: { x: -0.05, y: -0.3 }, lengths: [0.27, 0.27] },
-  { kind: 'leg', side: 'near', anchor: { x: 0.05, y: -0.3 }, lengths: [0.27, 0.27] },
+  { kind: 'leg', side: 'far', anchor: { x: -0.05, y: -0.3 }, lengths: [0.33, 0.33] },
+  { kind: 'leg', side: 'near', anchor: { x: 0.05, y: -0.3 }, lengths: [0.33, 0.33] },
   { kind: 'arm', side: 'near', anchor: { x: 0.04, y: -0.02 }, lengths: [0.2, 0.2] },
 ]
 
@@ -53,8 +53,9 @@ export class Limb {
   // and end, in screen coordinates.
   strength = 0
   targets: [Vec, Vec]
-  // Holds the hand or foot exactly here, e.g. a planted foot.
-  pinnedEnd: Vec | null = null
+  // When set, the joint and end are placed exactly at their targets instead of
+  // being pulled there, e.g. a leg on the ground.
+  placed = false
 
   constructor(joint: Joint, character: Character) {
     this.kind = joint.kind
@@ -86,17 +87,29 @@ export class Limbs {
   // `accel` is what the limbs feel besides their muscles: gravity plus the
   // push from the phone moving.
   update(dt: number, character: Character, world: World, accel: Vec, gravity: Vec) {
+    // Roots first, so poses are worked out from where the hips are now.
+    for (const limb of this.limbs) {
+      const root = limb.points[0]
+      root.prev = root.pos
+      root.pos = toScreen(character, limb.anchor)
+    }
     this.pose.apply(dt, this.limbs, world, gravity)
-    for (const limb of this.limbs) stepLimb(limb, dt, character, world, accel)
+    for (const limb of this.limbs) stepLimb(limb, dt, world, accel)
   }
 }
 
-function stepLimb(limb: Limb, dt: number, character: Character, world: World, accel: Vec) {
-  const [root, ...free] = limb.points
-  const rootTarget = toScreen(character, limb.anchor)
-  const rootMove = { x: rootTarget.x - root.pos.x, y: rootTarget.y - root.pos.y }
-  root.prev = root.pos
-  root.pos = rootTarget
+function stepLimb(limb: Limb, dt: number, world: World, accel: Vec) {
+  const [root, joint, end] = limb.points
+  if (limb.placed) {
+    joint.prev = joint.pos
+    joint.pos = { ...limb.targets[0] }
+    end.prev = end.pos
+    end.pos = { ...limb.targets[1] }
+    return
+  }
+
+  const free = [joint, end]
+  const rootMove = { x: root.pos.x - root.prev.x, y: root.pos.y - root.prev.y }
 
   const k = MUSCLE_STIFFNESS * limb.strength
   const c = MUSCLE_DAMPING * limb.strength
@@ -114,14 +127,11 @@ function stepLimb(limb: Limb, dt: number, character: Character, world: World, ac
     }
   })
 
-  const [, joint, end] = limb.points
-  const pinned = limb.pinnedEnd
-  if (pinned) end.pos = { ...pinned }
   for (let i = 0; i < ITERATIONS; i++) {
     satisfyLength(root, joint, limb.lengths[0], 0, 1)
-    satisfyLength(joint, end, limb.lengths[1], pinned ? 1 : 0.5, pinned ? 0 : 0.5)
+    satisfyLength(joint, end, limb.lengths[1], 0.5, 0.5)
     collide(joint, world, dt)
-    if (!pinned) collide(end, world, dt)
+    collide(end, world, dt)
   }
 }
 
