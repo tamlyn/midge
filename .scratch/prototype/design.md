@@ -1,0 +1,54 @@
+# Prototype design
+
+A 2D physics platformer where the player controls the **world**, not the character. The character tries to stay in the centre of the screen on its own; the player pans the world, tilts the phone to change gravity, and flicks the phone to throw the character.
+
+This is a throwaway prototype to find out whether the core interaction is fun. Animation quality is considered key to that.
+
+## Out of scope (for now)
+
+Pinch zoom, two-finger rotate, loose dynamic objects (crates), iOS, audio, art assets, level editor, multiple levels.
+
+## Platform and stack
+
+- Vite + TypeScript + Rapier 2D (`@dimforge/rapier2d-compat`), rendered with plain Canvas 2D. No game framework.
+- **Android Chrome only.** Tap-to-start screen requests fullscreen and locks orientation to landscape (Screen Orientation API only works in fullscreen). Android needs no motion permission prompt.
+- Phone testing via USB port forwarding (`chrome://inspect` or `adb reverse tcp:5173 tcp:5173`) so the phone loads `http://localhost:5173`, which is a secure context. No certificates.
+- Desktop emulation of every phone input: mouse drag = pan, arrow keys = tilt (gravity direction), space = flick.
+- lil-gui tuning panel behind a small corner button; values persist to localStorage.
+
+## Frame of reference
+
+- **The screen is the physics frame.** The level geometry is a single kinematic rigid body (the **world**). The character is a dynamic body pushed only by the world and gravity. The screen edges never touch the character.
+- **Pan:** one-finger drag moves the world 1:1 with the finger. The world is moved by setting its velocity (not teleporting) and the character uses CCD, so fast swipes don't tunnel walls through it. Release momentum (glide with friction, stopped by a new touch) is a tuning toggle to evaluate.
+- Because the world is one rigid body, nothing can crush the character.
+- **Gravity:** real-world gravity from the accelerometer, projected onto the screen plane. Use only the direction; magnitude is constant. Near flat (small in-plane component) keep the last direction. The world stays fixed to the screen, so rotating the phone rotates the world relative to gravity.
+- **Flick:** phone linear acceleration (gravity removed) is applied to the character as an inertial pseudo-force `-m·a·gain`, low-pass filtered, with a dead zone and a clamp. Moving the phone up then stopping throws the character up; dropping the phone fast leaves it briefly hanging.
+- No limit at the level's edges; the void is just empty.
+
+## Character
+
+- **Physics:** a single capsule body kept upright by a capped spring-damper torque towards "up" (opposite gravity). Large disturbances can overcome it, knocking the character flat; it then gets up as the torque ramps back.
+- **Behaviour:** seeks the screen centre only. Walks horizontally (relative to gravity) towards it, steps up small ledges, never jumps on its own. Doesn't seek while knocked down.
+- **Size:** height = 1/6 of the screen's short side.
+- **Look:** pill body, simple face with eyes that look where it's heading, two arms and two legs.
+- **Limbs** are visual-only verlet/spring chains rooted on the body. They collide with level terrain but never exert force on the body. Muscle forces pull them towards pose targets:
+  - standing: arms hang loose and counter-balance the body's lean
+  - walking: legs step to foot targets, arms counter-swing
+  - airborne: muscles near zero so limbs flail; legs reach for ground when it's approaching
+  - landing: knees bend to absorb impact
+- **Stumble:** foot placement uses the capture point (where the body must step to stop falling, from velocity and height), producing multi-step staggers when the ground lurches.
+
+## Rules
+
+- **Lose:** character fully off-screen for more than ~1 s. While off-screen, an arrow at the screen edge points to it. Restart the room instantly.
+- **Win:** touching the goal flag shows "Done"; tap to restart.
+
+## Sandbox room
+
+Hand-written TypeScript data (rectangles/polygons): floors, walls, gaps, steps, a tall shaft that needs a tilt to climb, and a goal flag.
+
+## Known risks
+
+- Procedural limbs carry the fun and will need the most tuning.
+- Real-device motion sensor noise.
+- iOS will need a Capacitor wrapper (web pages can't lock landscape there).
