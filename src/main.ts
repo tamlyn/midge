@@ -10,6 +10,9 @@ import { createTuningPanel, loadParams } from './tuning'
 import { View } from './view'
 
 const STEP = 1 / 240
+// How far behind the finger the world follows, in ms. Pointer events arrive in
+// bursts, so some delay is needed to interpolate a smooth path.
+const PAN_LATENCY = 20
 const MAX_FRAME_TIME = 0.1
 
 loadParams()
@@ -52,7 +55,7 @@ function frame(now: number) {
   let stepTime = now - accumulator * 1000
   while (accumulator >= STEP) {
     stepTime += STEP * 1000
-    const panOffset = pan.offsetAt(stepTime - params.panLatency)
+    const panOffset = pan.offsetAt(stepTime - PAN_LATENCY)
     const delta = { x: panOffset.x - lastPanOffset.x, y: panOffset.y - lastPanOffset.y }
     lastPanOffset = panOffset
     if (game.status === 'playing') game.world.pan(view.pixelsToMetres(delta))

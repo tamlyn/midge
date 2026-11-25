@@ -1,7 +1,14 @@
 import type { Vec } from '../level'
-import { params } from '../params'
 
 const KEY_ROTATE_SPEED = Math.PI / 2
+// Time constants for smoothing sensor input, in seconds.
+const TILT_SMOOTHING = 0.05
+const FLICK_SMOOTHING = 0.02
+// In-plane gravity (m/s²) below which the phone counts as flat and the last
+// direction is kept.
+const FLAT_THRESHOLD = 3
+// Phone acceleration (m/s²) ignored as hand jitter.
+const FLICK_DEAD_ZONE = 3
 // The space-bar flick: the phone accelerates upwards, then stops as sharply.
 const KEY_FLICK_ACCEL = 30
 const KEY_FLICK_PHASE = 0.08
@@ -41,7 +48,7 @@ export class MotionInput {
         Math.sin(this.sensorAngle - this.gravityAngle),
         Math.cos(this.sensorAngle - this.gravityAngle),
       )
-      const k = params.tiltSmoothing > 0 ? 1 - Math.exp(-dt / params.tiltSmoothing) : 1
+      const k = 1 - Math.exp(-dt / TILT_SMOOTHING)
       this.gravityAngle += diff * k
     }
 
@@ -59,8 +66,8 @@ export class MotionInput {
     }
 
     const magnitude = Math.hypot(raw.x, raw.y)
-    const kept = magnitude > params.flickDeadZone ? (magnitude - params.flickDeadZone) / magnitude : 0
-    const k = params.flickSmoothing > 0 ? 1 - Math.exp(-dt / params.flickSmoothing) : 1
+    const kept = magnitude > FLICK_DEAD_ZONE ? (magnitude - FLICK_DEAD_ZONE) / magnitude : 0
+    const k = 1 - Math.exp(-dt / FLICK_SMOOTHING)
     this.phoneAcceleration = {
       x: this.phoneAcceleration.x + (raw.x * kept - this.phoneAcceleration.x) * k,
       y: this.phoneAcceleration.y + (raw.y * kept - this.phoneAcceleration.y) * k,
@@ -80,7 +87,7 @@ export class MotionInput {
       y: -(withGravity.y - (linear?.y ?? 0)),
     })
     // Near flat there's too little in-plane gravity to trust its direction.
-    if (Math.hypot(down.x, down.y) < params.tiltFlatThreshold) return
+    if (Math.hypot(down.x, down.y) < FLAT_THRESHOLD) return
     this.sensorAngle = Math.atan2(down.x, -down.y)
   }
 

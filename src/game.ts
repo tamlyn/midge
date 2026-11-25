@@ -8,6 +8,10 @@ import { World } from './world'
 // whole character is out of view.
 const CHARACTER_EXTENT = 0.9
 const FLAG_REACH = 0.8
+// Seconds the character may be fully off-screen before the room restarts.
+const OFFSCREEN_GRACE = 1
+// Cap on the flick push, in m/s², so a stumble with the phone can't launch it.
+const MAX_FLICK_ACCEL = 150
 
 export type Status = 'playing' | 'won' | 'lost'
 
@@ -28,13 +32,13 @@ export class Game {
     this.character = new Character(this.physics, { x: 0, y: 0 })
   }
 
-  // The world is fixed to the phone, so when the phone accelerates only the
-  // character feels it, as an opposite push like a passenger in a braking car.
   step(dt: number, halfExtents: Vec, down: Vec, phoneAcceleration: Vec) {
     this.physics.gravity = { x: down.x * params.gravity, y: down.y * params.gravity }
     this.world.step(dt)
     this.character.update(dt, this.physics.gravity)
     this.character.push(dt, inertialAcceleration(phoneAcceleration))
+    this.character.push(dt, airResistance(this.character.body.linvel()))
+    if (this.character.state === 'airborne') this.character.limitSpeed(params.topSpeed)
     this.physics.step()
     if (this.status === 'playing') this.checkRules(dt, halfExtents)
   }
@@ -42,7 +46,7 @@ export class Game {
   private checkRules(dt: number, halfExtents: Vec) {
     if (isOffscreen(this.character.position, halfExtents)) {
       this.offscreenTime += dt
-      if (this.offscreenTime > params.offscreenGrace) this.status = 'lost'
+      if (this.offscreenTime > OFFSCREEN_GRACE) this.status = 'lost'
     } else {
       this.offscreenTime = 0
     }
@@ -60,12 +64,25 @@ export class Game {
   }
 }
 
+// The world is fixed to the phone, so when the phone accelerates only the
+// character feels it, as an opposite push like a passenger in a braking car.
 function inertialAcceleration(phone: Vec): Vec {
-  const a = { x: -phone.x * params.flickGain, y: -phone.y * params.flickGain }
+  const a = { x: -phone.x * params.flickStrength, y: -phone.y * params.flickStrength }
   const magnitude = Math.hypot(a.x, a.y)
-  if (magnitude <= params.flickMaxAccel) return a
-  const k = params.flickMaxAccel / magnitude
+  if (magnitude <= MAX_FLICK_ACCEL) return a
+  const k = MAX_FLICK_ACCEL / magnitude
   return { x: a.x * k, y: a.y * k }
+}
+
+// Quadratic drag from air that is still relative to the screen rather than the
+// world. Deliberately unphysical: it lets the world move freely under a
+// character in mid-air, but stops sudden pans flinging it off-screen. The
+// coefficient makes drag balance gravity at the top speed. Drag alone only
+// trims launch heights logarithmically, so airborne speed is also clipped to
+// the top speed.
+function airResistance(v: Vec): Vec {
+  const k = (params.gravity / params.topSpeed ** 2) * Math.hypot(v.x, v.y)
+  return { x: -k * v.x, y: -k * v.y }
 }
 
 export function isOffscreen(p: Vec, halfExtents: Vec): boolean {

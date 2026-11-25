@@ -23,6 +23,27 @@ export interface Ground {
 
 // Tilt below which a character getting up counts as back on its feet.
 const RECOVERED_TILT = 0.3
+const KNOCKDOWN_TILT = (70 * Math.PI) / 180
+const DOWN_DURATION = 0.8
+const GET_UP_DURATION = 0.6
+const MAX_WALKABLE_SLOPE = (50 * Math.PI) / 180
+
+// Upright torque as a spring-damper on angular acceleration, capped so big
+// shoves can still topple it. It is weaker in mid-air, where there's nothing
+// to push against.
+const UPRIGHT_STIFFNESS = 150
+const UPRIGHT_DAMPING = 17
+const UPRIGHT_MAX_ACCEL = 100
+const AIR_UPRIGHT_SCALE = 0.3
+
+const RIDE_STIFFNESS = 350
+const RIDE_DAMPING = 25
+
+// Speed towards the centre per metre away.
+const SEEK_GAIN = 3
+// Maximum acceleration the feet can apply relative to the ground.
+const GRIP = 25
+const TORSO_FRICTION = 0.5
 
 export type CharacterState = 'standing' | 'airborne' | 'down' | 'gettingUp'
 
@@ -41,7 +62,9 @@ export class Character {
       RAPIER.RigidBodyDesc.dynamic().setTranslation(position.x, position.y).setCcdEnabled(true),
     )
     this.collider = physics.createCollider(
-      RAPIER.ColliderDesc.capsule(TORSO_HALF_HEIGHT, TORSO_RADIUS).setDensity(1),
+      RAPIER.ColliderDesc.capsule(TORSO_HALF_HEIGHT, TORSO_RADIUS)
+        .setDensity(1)
+        .setFriction(TORSO_FRICTION),
       this.body,
     )
   }
@@ -51,7 +74,6 @@ export class Character {
   }
 
   update(dt: number, gravity: Vec) {
-    this.collider.setFriction(params.characterFriction)
     const g = Math.hypot(gravity.x, gravity.y)
     if (g === 0) {
       this.ground = null
@@ -61,7 +83,7 @@ export class Character {
     const strength = this.updateState(dt, up)
     this.ground = this.probeGround(up)
     const support = this.ground ? this.applyRideSpring(dt, up, g, strength, this.ground) : 0
-    this.applyUprightTorque(dt, up, support > 0 ? strength : strength * params.airUprightScale)
+    this.applyUprightTorque(dt, up, support > 0 ? strength : strength * AIR_UPRIGHT_SCALE)
     const recovering = this.state === 'down' || this.state === 'gettingUp'
     if (this.ground && support > 0 && !recovering) this.walk(dt, up, this.ground, support)
     if (!recovering) this.state = support > 0 ? 'standing' : 'airborne'
@@ -73,6 +95,12 @@ export class Character {
     this.body.applyImpulse({ x: accel.x * m, y: accel.y * m }, true)
   }
 
+  limitSpeed(max: number) {
+    const v = this.body.linvel()
+    const speed = Math.hypot(v.x, v.y)
+    if (speed > max) this.body.setLinvel({ x: (v.x * max) / speed, y: (v.y * max) / speed }, true)
+  }
+
   // Tipping past the knockdown angle leaves the character limp for a while,
   // then its muscles (upright torque and ride spring) ramp back in to stand it
   // up. Returns the current muscle strength from 0 to 1.
@@ -80,7 +108,7 @@ export class Character {
     const tilt = Math.abs(this.tiltError(up))
     if (this.state === 'down' || this.state === 'gettingUp') {
       this.downTime += dt
-      const ramp = clamp((this.downTime - params.downDuration) / params.getUpDuration, 0, 1)
+      const ramp = clamp((this.downTime - DOWN_DURATION) / GET_UP_DURATION, 0, 1)
       if (ramp === 1 && tilt < RECOVERED_TILT) {
         this.state = 'standing'
         return 1
@@ -88,7 +116,7 @@ export class Character {
       this.state = ramp > 0 ? 'gettingUp' : 'down'
       return ramp
     }
-    if (tilt > (params.knockdownDegrees * Math.PI) / 180) {
+    if (tilt > KNOCKDOWN_TILT) {
       this.state = 'down'
       this.downTime = 0
       return 0
@@ -113,7 +141,7 @@ export class Character {
       this.body,
     )
     if (!hit) return null
-    if (dot(hit.normal, up) < Math.cos((params.maxSlopeDegrees * Math.PI) / 180)) return null
+    if (dot(hit.normal, up) < Math.cos(MAX_WALKABLE_SLOPE)) return null
     return {
       point: { x: origin.x - up.x * hit.timeOfImpact, y: origin.y - up.y * hit.timeOfImpact },
       normal: hit.normal,
@@ -130,7 +158,7 @@ export class Character {
     const speed = dot(sub(this.body.linvel(), ground.velocity), up)
     const accel = Math.max(
       0,
-      strength * (g + params.rideStiffness * (RIDE_HEIGHT - height) - params.rideDamping * speed),
+      strength * (g + RIDE_STIFFNESS * (RIDE_HEIGHT - height) - RIDE_DAMPING * speed),
     )
     const impulse = this.body.mass() * accel * dt
     this.body.applyImpulse({ x: up.x * impulse, y: up.y * impulse }, true)
@@ -139,18 +167,18 @@ export class Character {
 
   // Walks towards the screen centre (the origin), with limited grip on the
   // ground. The grip pushes at the feet, below the centre of mass, so a lurch
-  // of the ground makes the body lean.
+  // of the ground makes the body lean; how far below is the wobble setting.
   private walk(dt: number, up: Vec, ground: Ground, support: number) {
     const tangent = { x: ground.normal.y, y: -ground.normal.x }
     const pos = this.body.translation()
     const groundSpeed = dot(ground.velocity, tangent)
-    const wanted = clamp(-params.seekGain * dot(pos, tangent), -params.walkSpeed, params.walkSpeed)
+    const wanted = clamp(-SEEK_GAIN * dot(pos, tangent), -params.walkSpeed, params.walkSpeed)
     const wantedRelative = clamp(wanted - groundSpeed, -params.walkSpeed, params.walkSpeed)
     const relative = dot(this.body.linvel(), tangent) - groundSpeed
-    const maxDeltaV = params.grip * support * dt
+    const maxDeltaV = GRIP * support * dt
     const deltaV = clamp(wantedRelative - relative, -maxDeltaV, maxDeltaV)
     const impulse = this.body.mass() * deltaV
-    const lever = RIDE_HEIGHT * params.gripLean
+    const lever = RIDE_HEIGHT * params.wobble
     this.body.applyImpulseAtPoint(
       { x: tangent.x * impulse, y: tangent.y * impulse },
       { x: pos.x - up.x * lever, y: pos.y - up.y * lever },
@@ -158,12 +186,11 @@ export class Character {
     )
   }
 
-  // A capped spring-damper towards "up", so big enough shoves still topple it.
   private applyUprightTorque(dt: number, up: Vec, strength: number) {
     const error = this.tiltError(up)
-    const max = params.uprightMaxAccel * strength
+    const max = UPRIGHT_MAX_ACCEL * strength
     const accel = clamp(
-      strength * (-params.uprightStiffness * error - params.uprightDamping * this.body.angvel()),
+      strength * (-UPRIGHT_STIFFNESS * error - UPRIGHT_DAMPING * this.body.angvel()),
       -max,
       max,
     )

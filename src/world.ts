@@ -3,6 +3,12 @@ import type { Level, Vec } from './level'
 import { params } from './params'
 
 const GLIDE_STOP_SPEED = 0.01
+// Exponential decay rate of glide speed, per second.
+const GLIDE_DECAY = 4
+// Caps world speed so very fast swipes can't move a wall through the character
+// in a single physics step.
+const MAX_SPEED = 40
+const FRICTION = 0.9
 
 // The level geometry as a single kinematic body. Its translation is where the
 // level's origin sits on screen.
@@ -22,7 +28,9 @@ export class World {
     for (const b of level.blocks) {
       this.colliders.push(
         physics.createCollider(
-          RAPIER.ColliderDesc.cuboid(b.w / 2, b.h / 2).setTranslation(b.x + b.w / 2, b.y + b.h / 2),
+          RAPIER.ColliderDesc.cuboid(b.w / 2, b.h / 2)
+            .setTranslation(b.x + b.w / 2, b.y + b.h / 2)
+            .setFriction(FRICTION),
           this.body,
         ),
       )
@@ -55,19 +63,18 @@ export class World {
     let vx = (this.target.x - pos.x) / dt
     let vy = (this.target.y - pos.y) / dt
     const speed = Math.hypot(vx, vy)
-    if (speed > params.maxPanSpeed) {
-      vx *= params.maxPanSpeed / speed
-      vy *= params.maxPanSpeed / speed
+    if (speed > MAX_SPEED) {
+      vx *= MAX_SPEED / speed
+      vy *= MAX_SPEED / speed
     }
     this.body.setLinvel({ x: vx, y: vy }, true)
-    for (const c of this.colliders) c.setFriction(params.worldFriction)
   }
 
   private stepGlide(dt: number) {
     if (this.glide.x === 0 && this.glide.y === 0) return
     this.target.x += this.glide.x * dt
     this.target.y += this.glide.y * dt
-    const decay = Math.exp(-params.panGlideDecay * dt)
+    const decay = Math.exp(-GLIDE_DECAY * dt)
     this.glide.x *= decay
     this.glide.y *= decay
     if (Math.hypot(this.glide.x, this.glide.y) < GLIDE_STOP_SPEED) this.glide = { x: 0, y: 0 }

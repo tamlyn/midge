@@ -21,15 +21,9 @@ function saveParams() {
 // A lil-gui panel hidden behind a corner button.
 export function createTuningPanel() {
   const gui = new GUI({ title: 'Tuning' })
-  const folders = new Map<string, GUI>()
   for (const [key, def] of Object.entries(definitions) as [keyof typeof params, Definition][]) {
-    let folder = folders.get(def.folder)
-    if (!folder) {
-      folder = gui.addFolder(def.folder)
-      folders.set(def.folder, folder)
-    }
-    if ('min' in def) folder.add(params, key, def.min, def.max)
-    else folder.add(params, key)
+    const controller = 'min' in def ? gui.add(params, key, def.min, def.max) : gui.add(params, key)
+    controller.name(def.label)
   }
   gui.add(
     {
