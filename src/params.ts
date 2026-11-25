@@ -21,10 +21,16 @@ export const definitions = {
   rideDamping: { folder: 'Character', value: 25, min: 0, max: 100 },
   maxSlopeDegrees: { folder: 'Character', value: 50, min: 0, max: 89 },
 
+  // Time constant for following the phone's tilt, in seconds.
+  tiltSmoothing: { folder: 'Tilt', value: 0.05, min: 0, max: 0.5 },
+  // In-plane gravity (m/s²) below which the phone counts as flat and the last
+  // direction is kept.
+  tiltFlatThreshold: { folder: 'Tilt', value: 3, min: 0, max: 9 },
+
   // Seconds the character may be fully off-screen before the room restarts.
   offscreenGrace: { folder: 'Rules', value: 1, min: 0, max: 5 },
 
-  walkSpeed:{ folder: 'Walk', value: 2.5, min: 0, max: 10 },
+  walkSpeed: { folder: 'Walk', value: 2.5, min: 0, max: 10 },
   // How quickly the character heads for the centre: target speed per metre away.
   seekGain: { folder: 'Walk', value: 3, min: 0, max: 20 },
   // Maximum acceleration the feet can apply relative to the ground.

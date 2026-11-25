@@ -28,8 +28,8 @@ export class Game {
     this.character = new Character(this.physics, { x: 0, y: 0 })
   }
 
-  step(dt: number, halfExtents: Vec) {
-    this.physics.gravity = { x: 0, y: -params.gravity }
+  step(dt: number, halfExtents: Vec, down: Vec) {
+    this.physics.gravity = { x: down.x * params.gravity, y: down.y * params.gravity }
     this.world.step(dt)
     this.character.update(dt, this.physics.gravity)
     this.physics.step()

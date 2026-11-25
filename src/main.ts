@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier2d-compat'
 import { Game } from './game'
+import { MotionInput } from './input/motion'
 import { PanInput } from './input/pan'
 import { sandbox } from './level'
 import { params } from './params'
@@ -17,6 +18,7 @@ await RAPIER.init()
 const canvas = document.getElementById('game') as HTMLCanvasElement
 const view = new View(canvas)
 const pan = new PanInput(canvas)
+const motion = new MotionInput()
 createTuningPanel()
 showStartScreen()
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
@@ -50,7 +52,8 @@ function frame(now: number) {
   if (game.status === 'playing') game.world.pan(view.pixelsToMetres(delta))
 
   while (accumulator >= STEP) {
-    game.step(STEP, view.halfExtents)
+    motion.update(STEP)
+    game.step(STEP, view.halfExtents, motion.gravityDirection)
     accumulator -= STEP
   }
   if (game.status === 'lost') restart()

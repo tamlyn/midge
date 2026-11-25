@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (Play on Android)
 
-**Status:** ready-for-agent
+**Status:** done (sensor mapping not yet verified on a real device)
 
 - [ ] Gravity direction comes from the accelerometer's gravity vector projected onto the screen plane, correctly mapped for the locked landscape orientation
 - [ ] Gravity magnitude is constant regardless of phone pitch
