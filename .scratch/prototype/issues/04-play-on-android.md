@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Pan the world on desktop)
 
-**Status:** ready-for-agent
+**Status:** done (not yet verified on a real device)
 
 - [ ] Tap-to-start requests fullscreen then locks orientation to landscape; gracefully continues if either fails (e.g. on desktop)
 - [ ] Touch drag pans the world; browser gestures (scroll, pull-to-refresh, pinch zoom, long-press menus) are suppressed

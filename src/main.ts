@@ -4,6 +4,7 @@ import { PanInput } from './input/pan'
 import { sandbox } from './level'
 import { params } from './params'
 import { render } from './render'
+import { showStartScreen } from './start'
 import { createTuningPanel, loadParams } from './tuning'
 import { View } from './view'
 
@@ -17,6 +18,8 @@ const canvas = document.getElementById('game') as HTMLCanvasElement
 const view = new View(canvas)
 const pan = new PanInput(canvas)
 createTuningPanel()
+showStartScreen()
+canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 
 let game = new Game(sandbox, STEP)
 
