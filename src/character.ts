@@ -19,14 +19,19 @@ export interface Ground {
   point: Vec
   normal: Vec
   velocity: Vec
+  friction: number
 }
 
 // Tilt below which a character getting up counts as back on its feet.
 const RECOVERED_TILT = 0.3
+// It must also have stopped swinging, or the momentum carries it over again.
+const RECOVERED_SPIN = 1.5
 const KNOCKDOWN_TILT = (70 * Math.PI) / 180
 const DOWN_DURATION = 0.8
 const GET_UP_DURATION = 0.6
-const MAX_WALKABLE_SLOPE = (50 * Math.PI) / 180
+// Steeper than this the legs can't stand on a surface at all; below it they
+// stand but slip once the slope beats the surface's friction.
+const MAX_WALKABLE_SLOPE = (60 * Math.PI) / 180
 
 // Upright torque as a spring-damper on angular acceleration, capped so big
 // shoves can still topple it. It is weaker in mid-air, where there's nothing
@@ -41,8 +46,10 @@ const RIDE_DAMPING = 25
 
 // Speed towards the centre per metre away.
 const SEEK_GAIN = 3
-// Maximum acceleration the feet can apply relative to the ground.
-const GRIP = 25
+// How quickly the character changes its own walking speed. Gentle enough that
+// setting off can't topple it; the feet can still grip much harder than this
+// when the ground lurches.
+const WALK_ACCEL = 6
 const TORSO_FRICTION = 0.5
 
 export type CharacterState = 'standing' | 'airborne' | 'down' | 'gettingUp'
@@ -52,9 +59,14 @@ export class Character {
   readonly collider: RAPIER.Collider
   ground: Ground | null = null
   state: CharacterState = 'standing'
+  // True when the ground is too steep for its friction, so the feet slide.
+  slipping = false
 
   private readonly physics: RAPIER.World
   private downTime = 0
+  // Walking speed relative to the ground that the character is aiming for, or
+  // null when it isn't walking.
+  private stride: number | null = null
 
   constructor(physics: RAPIER.World, position: Vec) {
     this.physics = physics
@@ -85,7 +97,9 @@ export class Character {
     const support = this.ground ? this.applyRideSpring(dt, up, g, strength, this.ground) : 0
     this.applyUprightTorque(dt, up, support > 0 ? strength : strength * AIR_UPRIGHT_SCALE)
     const recovering = this.state === 'down' || this.state === 'gettingUp'
-    if (this.ground && support > 0 && !recovering) this.walk(dt, up, this.ground, support)
+    this.slipping = false
+    if (this.ground && support > 0 && !recovering) this.walk(dt, up, gravity, this.ground, support)
+    else this.stride = null
     if (!recovering) this.state = support > 0 ? 'standing' : 'airborne'
   }
 
@@ -109,7 +123,7 @@ export class Character {
     if (this.state === 'down' || this.state === 'gettingUp') {
       this.downTime += dt
       const ramp = clamp((this.downTime - DOWN_DURATION) / GET_UP_DURATION, 0, 1)
-      if (ramp === 1 && tilt < RECOVERED_TILT) {
+      if (ramp === 1 && tilt < RECOVERED_TILT && Math.abs(this.body.angvel()) < RECOVERED_SPIN) {
         this.state = 'standing'
         return 1
       }
@@ -146,41 +160,59 @@ export class Character {
       point: { x: origin.x - up.x * hit.timeOfImpact, y: origin.y - up.y * hit.timeOfImpact },
       normal: hit.normal,
       velocity: hit.collider.parent()?.linvel() ?? { x: 0, y: 0 },
+      friction: hit.collider.friction(),
     }
   }
 
-  // Returns how much of the character's weight the legs are bearing, from 0 to
-  // 1. Grip scales with it, like friction with normal force, so a character
-  // taking off or barely touching down can't steer.
+  // The legs push along the surface normal, like a real contact, so on a slope
+  // they only bear the part of gravity pressing into it; the rest is left to
+  // the feet's grip. Returns how much of that the legs are bearing, from 0 to
+  // 1, which grip scales with, so a character taking off or barely touching
+  // down can't steer.
   private applyRideSpring(dt: number, up: Vec, g: number, strength: number, ground: Ground): number {
     const pos = this.body.translation()
     const height = dot(sub(pos, ground.point), up)
     const speed = dot(sub(this.body.linvel(), ground.velocity), up)
+    const cos = dot(ground.normal, up)
     const accel = Math.max(
       0,
-      strength * (g + RIDE_STIFFNESS * (RIDE_HEIGHT - height) - RIDE_DAMPING * speed),
+      strength * cos * (g + RIDE_STIFFNESS * (RIDE_HEIGHT - height) - RIDE_DAMPING * speed),
     )
     const impulse = this.body.mass() * accel * dt
-    this.body.applyImpulse({ x: up.x * impulse, y: up.y * impulse }, true)
-    return Math.min(1, accel / g)
+    this.body.applyImpulse({ x: ground.normal.x * impulse, y: ground.normal.y * impulse }, true)
+    return Math.min(1, accel / (g * cos))
   }
 
-  // Walks towards the screen centre (the origin), with limited grip on the
-  // ground. The grip pushes at the feet, below the centre of mass, so a lurch
-  // of the ground makes the body lean; how far below is the wobble setting.
-  private walk(dt: number, up: Vec, ground: Ground, support: number) {
+  // Walks towards the screen centre (the origin), holding on with friction
+  // against gravity's pull down the slope. The grip pushes at the feet, below
+  // the centre of mass, so a lurch of the ground makes the body lean; how far
+  // below is the wobble setting.
+  private walk(dt: number, up: Vec, gravity: Vec, ground: Ground, support: number) {
     const tangent = { x: ground.normal.y, y: -ground.normal.x }
     const pos = this.body.translation()
     const groundSpeed = dot(ground.velocity, tangent)
+    const relative = dot(this.body.linvel(), tangent) - groundSpeed
     const wanted = clamp(-SEEK_GAIN * dot(pos, tangent), -params.walkSpeed, params.walkSpeed)
     const wantedRelative = clamp(wanted - groundSpeed, -params.walkSpeed, params.walkSpeed)
-    const relative = dot(this.body.linvel(), tangent) - groundSpeed
-    const maxDeltaV = GRIP * support * dt
-    const deltaV = clamp(wantedRelative - relative, -maxDeltaV, maxDeltaV)
-    const impulse = this.body.mass() * deltaV
+    const stride = this.stride ?? clamp(relative, -params.walkSpeed, params.walkSpeed)
+    this.stride = stride + clamp(wantedRelative - stride, -WALK_ACCEL * dt, WALK_ACCEL * dt)
+
+    const downhill = dot(gravity, tangent)
+    const grip = -ground.friction * dot(gravity, ground.normal)
+    this.slipping = Math.abs(downhill) > grip
+    const maxDeltaV = grip * support * dt
+    // Gravity will act during this step too, so allow for it now.
+    const deltaV = clamp(this.stride - relative - downhill * dt, -maxDeltaV, maxDeltaV)
+    // Standing still on a slope, the ground's push passes through the centre
+    // of mass so it doesn't topple the character. Only the rest, which changes
+    // its speed, pushes at the feet and rocks it.
+    const hold = clamp(-downhill * dt, -maxDeltaV, maxDeltaV)
+    const m = this.body.mass()
+    this.body.applyImpulse({ x: tangent.x * m * hold, y: tangent.y * m * hold }, true)
+    const push = m * (deltaV - hold)
     const lever = RIDE_HEIGHT * params.wobble
     this.body.applyImpulseAtPoint(
-      { x: tangent.x * impulse, y: tangent.y * impulse },
+      { x: tangent.x * push, y: tangent.y * push },
       { x: pos.x - up.x * lever, y: pos.y - up.y * lever },
       true,
     )

@@ -13,7 +13,8 @@ const ITERATIONS = 4
 // Per-step velocity retention, standing in for air resistance on the limbs.
 const AIR_DAMPING = 0.995
 const POINT_RADIUS = 0.04
-const FRICTION = 0.6
+// Rate at which friction stops hands and feet sliding on the level, per second.
+const FRICTION = 20
 // Muscle spring and damping at full strength, as accelerations.
 const MUSCLE_STIFFNESS = 600
 const MUSCLE_DAMPING = 25
@@ -171,7 +172,8 @@ function collide(p: Point, world: World, dt: number) {
     let rel = { x: p.pos.x - p.prev.x - worldMove.x, y: p.pos.y - p.prev.y - worldMove.y }
     const normal = dot(rel, n)
     if (normal < 0) rel = { x: rel.x - n.x * normal, y: rel.y - n.y * normal }
-    rel = { x: rel.x * (1 - FRICTION), y: rel.y * (1 - FRICTION) }
+    const keep = Math.exp(-FRICTION * dt)
+    rel = { x: rel.x * keep, y: rel.y * keep }
     p.prev = { x: p.pos.x - worldMove.x - rel.x, y: p.pos.y - worldMove.y - rel.y }
   }
 }

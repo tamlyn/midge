@@ -35,6 +35,9 @@ const ARM_BALANCE_GAIN = 2.5
 const ARM_SPIN_GAIN = 0.15
 const FALL_SPEED_FOR_ARMS_UP = 3
 const LANDING_SPEED_FOR_REACH = 1
+// Leaning further than this the character is toppling, so its feet leave the
+// ground rather than pinning the legs while the body falls.
+const TOPPLE_TILT = 0.7
 
 interface Swing {
   from: Vec
@@ -86,9 +89,15 @@ export class Pose {
 
     const legs = limbs.filter((l) => l.kind === 'leg')
     const arms = limbs.filter((l) => l.kind === 'arm')
+    const toppling = Math.abs(this.tilt(frame)) > TOPPLE_TILT
     switch (this.character.state) {
       case 'standing':
-        this.walk(dt, legs, frame)
+        if (toppling) {
+          this.clearGait()
+          for (const leg of legs) this.airborneLeg(leg, frame)
+        } else {
+          this.walk(dt, legs, frame)
+        }
         for (const arm of arms) this.swingArm(arm, legs, frame)
         break
       case 'airborne':
@@ -133,8 +142,14 @@ export class Pose {
     const captureTime = Math.sqrt(RIDE_HEIGHT / frame.g)
     const capture = dot(hip, frame.right) + speed * captureTime
 
+    const slide = this.slide(dt)
     const gaits = legs.map((leg, i) => {
       const gait = this.gait(leg)
+      if (slide && gait.planted) gait.planted = add(gait.planted, slide)
+      if (slide && gait.swing) {
+        gait.swing.from = add(gait.swing.from, slide)
+        gait.swing.to = add(gait.swing.to, slide)
+      }
       if (!gait.planted && !gait.swing) {
         const spot = this.groundBelow(add(hip, scale(frame.right, i === 0 ? -STANCE : STANCE)), frame)
         if (spot) gait.planted = sub(spot, frame.offset)
@@ -154,7 +169,8 @@ export class Pose {
     const stretched = gaits.findIndex(
       (gt, i) => gt.planted && distance(add(gt.planted, frame.offset), legs[i].points[0].pos) > reach,
     )
-    if (stretched >= 0 || gaits.every((gt) => !gt.swing)) {
+    // Slipping feet skate along rather than stepping.
+    if (stretched >= 0 || (!slide && gaits.every((gt) => !gt.swing))) {
       const feet = gaits.map((gt) => (gt.planted ? dot(add(gt.planted, frame.offset), frame.right) : capture))
       const outside =
         capture < Math.min(...feet) - SUPPORT_MARGIN || capture > Math.max(...feet) + SUPPORT_MARGIN
@@ -199,6 +215,16 @@ export class Pose {
         this.airborneLeg(leg, frame)
       }
     })
+  }
+
+  // How far the feet slide along the ground this step when it's too steep to
+  // grip, in level coordinates.
+  private slide(dt: number): Vec | null {
+    const ground = this.character.ground
+    if (!this.character.slipping || !ground) return null
+    const tangent = { x: ground.normal.y, y: -ground.normal.x }
+    const relative = sub(this.character.body.linvel(), ground.velocity)
+    return scale(tangent, dot(relative, tangent) * dt)
   }
 
   // Legs reach for the ground when it's coming up fast, otherwise flail.

@@ -3,12 +3,22 @@ export interface Vec {
   y: number
 }
 
+// Friction decides how steep a tilt the character can stand on before its feet
+// slip: the slope's tangent at which they let go.
+export const SURFACES = {
+  ground: { friction: 1.25, colour: '#5b6b8c' },
+  ice: { friction: 0.2, colour: '#a8d4e6' },
+}
+
+export type Surface = keyof typeof SURFACES
+
 // Axis-aligned block, positioned by its bottom-left corner.
 export interface Block {
   x: number
   y: number
   w: number
   h: number
+  surface?: Surface
 }
 
 export interface Level {
@@ -28,7 +38,7 @@ export const sandbox: Level = {
 
     // Steps small enough to walk up.
     { x: 12, y: -1, w: 5, h: 1.4 },
-    { x: 17, y: -1, w: 5, h: 1.8 },
+    { x: 17, y: -1, w: 5, h: 1.8, surface: 'ice' },
 
     // Gap between x = 22 and x = 25.
     { x: 25, y: -1, w: 13, h: 1.8 },

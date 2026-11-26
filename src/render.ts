@@ -1,5 +1,6 @@
 import { TORSO_HALF_HEIGHT, TORSO_RADIUS, type Character } from './character'
 import { isOffscreen, type Game } from './game'
+import { SURFACES } from './level'
 import { toScreen, type Limb, type Limbs } from './limbs'
 import type { View } from './view'
 import type { World } from './world'
@@ -86,8 +87,10 @@ function drawGrid(view: View, offset: { x: number; y: number }) {
 }
 
 function drawLevel(ctx: CanvasRenderingContext2D, world: World) {
-  ctx.fillStyle = '#5b6b8c'
-  for (const b of world.level.blocks) ctx.fillRect(b.x, b.y, b.w, b.h)
+  for (const b of world.level.blocks) {
+    ctx.fillStyle = SURFACES[b.surface ?? 'ground'].colour
+    ctx.fillRect(b.x, b.y, b.w, b.h)
+  }
 
   const f = world.level.flag
   ctx.strokeStyle = '#ddd'

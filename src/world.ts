@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier2d-compat'
-import type { Level, Vec } from './level'
+import { SURFACES, type Level, type Vec } from './level'
 import { params } from './params'
 
 const GLIDE_STOP_SPEED = 0.01
@@ -8,7 +8,6 @@ const GLIDE_DECAY = 4
 // Caps world speed so very fast swipes can't move a wall through the character
 // in a single physics step.
 const MAX_SPEED = 40
-const FRICTION = 0.9
 
 // The level geometry as a single kinematic body. Its translation is where the
 // level's origin sits on screen.
@@ -30,7 +29,7 @@ export class World {
         physics.createCollider(
           RAPIER.ColliderDesc.cuboid(b.w / 2, b.h / 2)
             .setTranslation(b.x + b.w / 2, b.y + b.h / 2)
-            .setFriction(FRICTION),
+            .setFriction(SURFACES[b.surface ?? 'ground'].friction),
           this.body,
         ),
       )
