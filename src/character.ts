@@ -52,6 +52,11 @@ const SEEK_GAIN = 3
 const WALK_ACCEL = 6
 const TORSO_FRICTION = 0.5
 
+// Slower than this relative to the ground, and turning slower than this, the
+// character counts as standing still.
+const REST_SPEED = 0.2
+const REST_SPIN = 1
+
 export type CharacterState = 'standing' | 'airborne' | 'down' | 'gettingUp'
 
 export class Character {
@@ -61,6 +66,8 @@ export class Character {
   state: CharacterState = 'standing'
   // True when the ground is too steep for its friction, so the feet slide.
   slipping = false
+  // Angle the character holds itself at away from upright, for fidgeting.
+  lean = 0
 
   private readonly physics: RAPIER.World
   private downTime = 0
@@ -83,6 +90,13 @@ export class Character {
 
   get position(): Vec {
     return this.body.translation()
+  }
+
+  get resting(): boolean {
+    if (this.state !== 'standing' || this.slipping || !this.ground) return false
+    const v = this.body.linvel()
+    const g = this.ground.velocity
+    return Math.hypot(v.x - g.x, v.y - g.y) < REST_SPEED && Math.abs(this.body.angvel()) < REST_SPIN
   }
 
   update(dt: number, gravity: Vec) {
@@ -219,7 +233,7 @@ export class Character {
   }
 
   private applyUprightTorque(dt: number, up: Vec, strength: number) {
-    const error = this.tiltError(up)
+    const error = this.tiltError(up) - this.lean
     const max = UPRIGHT_MAX_ACCEL * strength
     const accel = clamp(
       strength * (-UPRIGHT_STIFFNESS * error - UPRIGHT_DAMPING * this.body.angvel()),

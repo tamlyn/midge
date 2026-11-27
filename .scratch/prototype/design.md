@@ -11,7 +11,7 @@ Pinch zoom, two-finger rotate, loose dynamic objects (crates), iOS, audio, art a
 ## Platform and stack
 
 - Vite + TypeScript + Rapier 2D (`@dimforge/rapier2d-compat`), rendered with plain Canvas 2D. No game framework.
-- **Android Chrome only.** The title screen's tap requests fullscreen and locks orientation to primary landscape, so turning the phone upside down tips the world rather than flipping the screen (Screen Orientation API only works in fullscreen). Android needs no motion permission prompt.
+- **Android Chrome only.** The title screen's tap requests fullscreen and locks orientation to whichever landscape the phone is already in, so turning the phone upside down tips the world rather than flipping the screen (Screen Orientation API only works in fullscreen). A page can't force landscape before that, so in portrait the title screen asks the player to turn the phone and ignores taps. Android needs no motion permission prompt.
 - Phone testing via USB port forwarding (`chrome://inspect` or `adb reverse tcp:5173 tcp:5173`) so the phone loads `http://localhost:5173`, which is a secure context. No certificates.
 - Desktop emulation of every phone input: mouse drag = pan, arrow keys = tilt (gravity direction), space = flick.
 - lil-gui tuning panel behind a small corner button; values persist to localStorage.
@@ -32,6 +32,7 @@ Pinch zoom, two-finger rotate, loose dynamic objects (crates), iOS, audio, art a
 - **Behaviour:** seeks the screen centre only. Walks horizontally (relative to gravity) towards it, steps up small ledges, never jumps on its own. Doesn't seek while knocked down.
 - **Size:** height = 1/6 of the screen's short side.
 - **Look:** pill body, simple face with eyes that look where it's heading, two arms and two legs.
+- **Idle:** blinks all the time. Standing still for a moment, Midge glances around and shifts weight from foot to foot by leaning the upright torque's target a few degrees, which the arms counter-balance.
 - **Limbs** are visual-only verlet/spring chains rooted on the body. They collide with level terrain but never exert force on the body. Muscle forces pull them towards pose targets:
   - standing: arms hang loose and counter-balance the body's lean
   - walking: legs step to foot targets, arms counter-swing
@@ -41,8 +42,8 @@ Pinch zoom, two-finger rotate, loose dynamic objects (crates), iOS, audio, art a
 
 ## Rules
 
-- **Lose:** character fully off-screen for more than ~1 s. While off-screen, an arrow at the screen edge points to it. Restart the room instantly.
-- **Win:** touching the goal flag shows "Done"; tap for the next level. After the last level it starts again from the first. The current level is saved in localStorage.
+- **Lose:** character fully off-screen while a fast countdown from 9 to 0 (about 1.2 s) runs beside an arrow at the screen edge that points to it. Restart the room instantly.
+- **Win:** standing still by the goal flag for half a second shows "Done" (falling past it or landing in a heap doesn't count); tap for the next level. After the last level it starts again from the first. The current level is saved in localStorage.
 
 ## Levels
 

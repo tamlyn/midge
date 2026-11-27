@@ -50,12 +50,25 @@
         font-size: min(5vh, 22px);
         opacity: 0.8;
       }
-      .title .tap {
+      .title .tap,
+      .title .turn {
         margin-top: 1em;
         color: #f0c040;
         font-weight: bold;
         opacity: 1;
         animation: pulse 1.6s ease-in-out infinite;
+      }
+      .title .turn {
+        display: none;
+      }
+      /* Must match PORTRAIT_PHONE in title.ts. */
+      @media (orientation: portrait) and (pointer: coarse) {
+        .title .tap {
+          display: none;
+        }
+        .title .turn {
+          display: block;
+        }
       }
       @keyframes pulse {
         50% {

@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier2d-compat'
 import { Character, RIDE_HEIGHT } from './character'
+import { Idle } from './idle'
 import type { Level, Vec } from './level'
 import { Limbs } from './limbs'
 import { params } from './params'
@@ -9,8 +10,13 @@ import { World } from './world'
 // whole character is out of view.
 const CHARACTER_EXTENT = 0.9
 const FLAG_REACH = 0.8
-// Seconds the character may be fully off-screen before the room restarts.
-const OFFSCREEN_GRACE = 1
+// Midge has to stand still by the flag this long to finish, so falling past it
+// or landing in a heap next to it doesn't count.
+const FLAG_HOLD = 0.5
+// Fully off-screen, Midge counts down from 9 to 0, a number this many seconds
+// each, before the level restarts.
+const COUNTDOWN_FROM = 9
+const COUNT_TIME = 0.12
 // Cap on the flick push, in m/s², so a stumble with the phone can't launch it.
 const MAX_FLICK_ACCEL = 150
 
@@ -22,8 +28,10 @@ export class Game {
   readonly world: World
   readonly character: Character
   readonly limbs: Limbs
+  readonly idle = new Idle()
   status: Status = 'playing'
   private offscreenTime = 0
+  private flagTime = 0
 
   constructor(level: Level, timestep: number) {
     this.physics = new RAPIER.World({ x: 0, y: -params.gravity })
@@ -39,6 +47,8 @@ export class Game {
     const gravity = { x: down.x * params.gravity, y: down.y * params.gravity }
     const inertial = inertialAcceleration(phoneAcceleration)
     this.physics.gravity = gravity
+    this.idle.update(dt, this.character.resting)
+    this.character.lean = this.idle.lean
     this.world.step(dt)
     this.character.update(dt, gravity)
     this.character.push(dt, inertial)
@@ -50,10 +60,16 @@ export class Game {
     if (this.status === 'playing') this.checkRules(dt, halfExtents)
   }
 
+  // The number to show while Midge is off-screen, or null when on-screen.
+  get countdown(): number | null {
+    if (this.offscreenTime === 0) return null
+    return Math.max(0, COUNTDOWN_FROM - Math.floor(this.offscreenTime / COUNT_TIME))
+  }
+
   private checkRules(dt: number, halfExtents: Vec) {
     if (isOffscreen(this.character.position, halfExtents)) {
       this.offscreenTime += dt
-      if (this.offscreenTime > OFFSCREEN_GRACE) this.status = 'lost'
+      if (this.offscreenTime > (COUNTDOWN_FROM + 1) * COUNT_TIME) this.status = 'lost'
     } else {
       this.offscreenTime = 0
     }
@@ -63,7 +79,9 @@ export class Game {
     const flag = this.world.level.flag
     const dx = p.x - offset.x - flag.x
     const dy = p.y - offset.y - (flag.y + RIDE_HEIGHT)
-    if (Math.hypot(dx, dy) < FLAG_REACH) this.status = 'won'
+    const atFlag = Math.hypot(dx, dy) < FLAG_REACH && this.character.resting
+    this.flagTime = atFlag ? this.flagTime + dt : 0
+    if (this.flagTime > FLAG_HOLD) this.status = 'won'
   }
 
   free() {
