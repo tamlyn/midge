@@ -34,7 +34,7 @@ async function enterLandscapeFullscreen() {
     return
   }
   try {
-    await (screen.orientation as ScreenOrientation & { lock(o: string): Promise<void> }).lock('landscape')
+    await (screen.orientation as ScreenOrientation & { lock(o: string): Promise<void> }).lock('landscape-primary')
   } catch {
     // Not supported here; the player can rotate the phone themselves.
   }

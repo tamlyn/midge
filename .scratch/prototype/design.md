@@ -11,7 +11,7 @@ Pinch zoom, two-finger rotate, loose dynamic objects (crates), iOS, audio, art a
 ## Platform and stack
 
 - Vite + TypeScript + Rapier 2D (`@dimforge/rapier2d-compat`), rendered with plain Canvas 2D. No game framework.
-- **Android Chrome only.** Tap-to-start screen requests fullscreen and locks orientation to landscape (Screen Orientation API only works in fullscreen). Android needs no motion permission prompt.
+- **Android Chrome only.** Tap-to-start screen requests fullscreen and locks orientation to primary landscape, so turning the phone upside down tips the world rather than flipping the screen (Screen Orientation API only works in fullscreen). Android needs no motion permission prompt.
 - Phone testing via USB port forwarding (`chrome://inspect` or `adb reverse tcp:5173 tcp:5173`) so the phone loads `http://localhost:5173`, which is a secure context. No certificates.
 - Desktop emulation of every phone input: mouse drag = pan, arrow keys = tilt (gravity direction), space = flick.
 - lil-gui tuning panel behind a small corner button; values persist to localStorage.
