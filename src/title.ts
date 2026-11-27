@@ -1,20 +1,16 @@
 // Android only allows locking orientation in fullscreen, and both need a user
-// gesture, hence a tap-to-start screen. Failures are ignored so the game still
-// runs on desktop.
-export function showStartScreen() {
+// gesture, so the title screen's tap doubles as the request. Failures are
+// ignored so the game still runs on desktop.
+export function showTitleScreen() {
   const overlay = document.createElement('div')
-  overlay.textContent = 'Tap to start'
-  Object.assign(overlay.style, {
-    position: 'fixed',
-    inset: '0',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: 'rgba(0,0,0,0.6)',
-    color: '#f2efe6',
-    font: 'bold 32px system-ui, sans-serif',
-    zIndex: '1002',
-  })
+  overlay.innerHTML = `
+    <h1>Midge</h1>
+    <div>
+      <p>You move the world. Midge heads for the middle.</p>
+      <p class="tap">Tap to play</p>
+    </div>
+  `
+  overlay.className = 'title'
   overlay.addEventListener('click', async () => {
     overlay.remove()
     await enterLandscapeFullscreen()
@@ -34,7 +30,11 @@ async function enterLandscapeFullscreen() {
     return
   }
   try {
-    await (screen.orientation as ScreenOrientation & { lock(o: string): Promise<void> }).lock('landscape-primary')
+    // Primary only, so turning the phone upside down tips the world instead of
+    // flipping the screen.
+    await (screen.orientation as ScreenOrientation & { lock(o: string): Promise<void> }).lock(
+      'landscape-primary',
+    )
   } catch {
     // Not supported here; the player can rotate the phone themselves.
   }

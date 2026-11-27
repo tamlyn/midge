@@ -9,7 +9,7 @@ const GRID_SPACING = 1
 const ARROW_INSET = 0.5
 const ARROW_SIZE = 0.35
 
-export function render(view: View, game: Game) {
+export function render(view: View, game: Game, levelIndex: number, levelCount: number) {
   const { ctx } = view
   const { world, character } = game
   view.begin()
@@ -23,7 +23,23 @@ export function render(view: View, game: Game) {
 
   drawCharacter(ctx, character, game.limbs)
   if (isOffscreen(character.position, view.halfExtents)) drawOffscreenArrow(view, character)
-  if (game.status === 'won') drawMessage(view, 'Done', 'Tap to play again')
+  drawLevelName(view, `${levelIndex + 1}. ${world.level.name}`)
+  if (game.status === 'won') {
+    if (levelIndex < levelCount - 1) drawMessage(view, 'Done', 'Tap for the next level')
+    else drawMessage(view, 'All done!', 'Tap to start again from level 1')
+  }
+}
+
+function drawLevelName(view: View, name: string) {
+  const { ctx } = view
+  const dpr = view.canvas.width / view.width
+  ctx.save()
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.fillStyle = 'rgba(242,239,230,0.5)'
+  ctx.font = 'bold 16px system-ui, sans-serif'
+  ctx.textBaseline = 'top'
+  ctx.fillText(name, 16, 16)
+  ctx.restore()
 }
 
 // Points from the screen edge towards the character.

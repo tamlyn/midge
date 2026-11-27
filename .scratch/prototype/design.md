@@ -1,17 +1,17 @@
 # Prototype design
 
-A 2D physics platformer where the player controls the **world**, not the character. The character tries to stay in the centre of the screen on its own; the player pans the world, tilts the phone to change gravity, and flicks the phone to throw the character.
+**Midge** is a 2D physics platformer where the player controls the **world**, not the character. Midge, the character, tries to stay in the centre of the screen on its own; the player pans the world, tilts the phone to change gravity, and flicks the phone to throw the character.
 
 This is a throwaway prototype to find out whether the core interaction is fun. Animation quality is considered key to that.
 
 ## Out of scope (for now)
 
-Pinch zoom, two-finger rotate, loose dynamic objects (crates), iOS, audio, art assets, level editor, multiple levels.
+Pinch zoom, two-finger rotate, loose dynamic objects (crates), iOS, audio, art assets, level editor, level select.
 
 ## Platform and stack
 
 - Vite + TypeScript + Rapier 2D (`@dimforge/rapier2d-compat`), rendered with plain Canvas 2D. No game framework.
-- **Android Chrome only.** Tap-to-start screen requests fullscreen and locks orientation to primary landscape, so turning the phone upside down tips the world rather than flipping the screen (Screen Orientation API only works in fullscreen). Android needs no motion permission prompt.
+- **Android Chrome only.** The title screen's tap requests fullscreen and locks orientation to primary landscape, so turning the phone upside down tips the world rather than flipping the screen (Screen Orientation API only works in fullscreen). Android needs no motion permission prompt.
 - Phone testing via USB port forwarding (`chrome://inspect` or `adb reverse tcp:5173 tcp:5173`) so the phone loads `http://localhost:5173`, which is a secure context. No certificates.
 - Desktop emulation of every phone input: mouse drag = pan, arrow keys = tilt (gravity direction), space = flick.
 - lil-gui tuning panel behind a small corner button; values persist to localStorage.
@@ -42,11 +42,11 @@ Pinch zoom, two-finger rotate, loose dynamic objects (crates), iOS, audio, art a
 ## Rules
 
 - **Lose:** character fully off-screen for more than ~1 s. While off-screen, an arrow at the screen edge points to it. Restart the room instantly.
-- **Win:** touching the goal flag shows "Done"; tap to restart.
+- **Win:** touching the goal flag shows "Done"; tap for the next level. After the last level it starts again from the first. The current level is saved in localStorage.
 
-## Sandbox room
+## Levels
 
-Hand-written TypeScript data (rectangles/polygons): floors, walls, gaps, steps, a tall shaft that needs a tilt to climb, and a goal flag.
+Hand-written TypeScript data (axis-aligned rectangles and a goal flag). Each level introduces one idea, in order: panning, gaps, throwing, ice, tilting up a shaft, walking on the ceiling. The last is the original sandbox room, which combines them. Flags always stand on upright floors.
 
 ## Known risks
 

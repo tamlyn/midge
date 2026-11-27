@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
-    <title>Scrolling</title>
+    <title>Midge</title>
     <style>
       html,
       body {
@@ -21,6 +21,46 @@
         width: 100vw;
         height: 100vh;
         touch-action: none;
+      }
+      .title {
+        position: fixed;
+        inset: 0;
+        z-index: 1002;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        /* Leaves the middle of the screen clear so Midge shows between the lines. */
+        justify-content: space-between;
+        padding: 6vh 0 8vh;
+        box-sizing: border-box;
+        background: rgba(29, 34, 48, 0.6);
+        color: #f2efe6;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+      }
+      .title h1 {
+        margin: 0;
+        font-size: min(24vh, 140px);
+        font-weight: 900;
+        letter-spacing: -0.04em;
+        line-height: 1;
+      }
+      .title p {
+        margin: 0.6em 0 0;
+        font-size: min(5vh, 22px);
+        opacity: 0.8;
+      }
+      .title .tap {
+        margin-top: 1em;
+        color: #f0c040;
+        font-weight: bold;
+        opacity: 1;
+        animation: pulse 1.6s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.4;
+        }
       }
     </style>
   </head>
