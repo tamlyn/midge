@@ -65,6 +65,7 @@ export class Pose {
   // 1 when facing right, -1 when facing left.
   facing = 1
 
+  private onFixedGround = false
   private readonly physics: RAPIER.World
   private readonly character: Character
   private readonly gaits = new Map<Limb, Gait>()
@@ -78,12 +79,15 @@ export class Pose {
   apply(dt: number, limbs: Limb[], world: World, gravity: Vec) {
     const g = Math.hypot(gravity.x, gravity.y) || 1
     const down = { x: gravity.x / g, y: gravity.y / g }
+    const fixed = !!this.character.ground && !this.character.ground.collider.parent()
+    if (fixed !== this.onFixedGround) this.clearGait()
+    this.onFixedGround = fixed
     const frame: Frame = {
       down,
       up: { x: -down.x, y: -down.y },
       right: { x: -down.y, y: down.x },
       g,
-      offset: world.offset,
+      offset: fixed ? { x: 0, y: 0 } : world.offset,
     }
     this.updateFacing(frame)
 

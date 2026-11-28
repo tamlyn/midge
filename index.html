@@ -33,30 +33,40 @@
         justify-content: space-between;
         padding: 6vh 0 8vh;
         box-sizing: border-box;
-        background: rgba(29, 34, 48, 0.6);
-        color: #f2efe6;
-        font-family: system-ui, sans-serif;
+        background: linear-gradient(#101c2bd9, transparent 44%, #101e2ed9 85%);
+        color: #fff2d9;
+        font-family: Georgia, serif;
         text-align: center;
+      }
+      .title header p {
+        margin: 0 0 0.4em;
+        font: 600 clamp(10px, 1.6vh, 14px) system-ui, sans-serif;
+        text-transform: uppercase;
+        letter-spacing: .24em;
       }
       .title h1 {
         margin: 0;
-        font-size: min(24vh, 140px);
-        font-weight: 900;
-        letter-spacing: -0.04em;
-        line-height: 1;
+        font: italic clamp(54px, 16vh, 132px)/0.95 Georgia, serif;
+        letter-spacing: -.065em;
       }
-      .title p {
-        margin: 0.6em 0 0;
-        font-size: min(5vh, 22px);
-        opacity: 0.8;
+      .course { width: min(90vw, 620px); }
+      .title select, .library {
+        color: #fff2d9;
+        background: #243c46;
+        border: 1px solid #8a9e97;
+        border-radius: 4px;
+        padding: 7px 10px;
       }
-      .title .tap,
-      .title .turn {
-        margin-top: 1em;
-        color: #f0c040;
-        font-weight: bold;
-        opacity: 1;
-        animation: pulse 1.6s ease-in-out infinite;
+      .library { position: fixed; right: 53px; top: 8px; height: 36px; cursor: pointer; }
+      .instruction { margin: 10px auto 14px; font: 16px/1.35 Georgia, serif; text-wrap: balance; }
+      .tap {
+        border: 0;
+        border-radius: 3px;
+        padding: 10px 20px;
+        background: #edd2a0;
+        color: #1c343b;
+        font: 600 15px system-ui, sans-serif;
+        cursor: pointer;
       }
       .title .turn {
         display: none;
@@ -68,11 +78,6 @@
         }
         .title .turn {
           display: block;
-        }
-      }
-      @keyframes pulse {
-        50% {
-          opacity: 0.4;
         }
       }
     </style>

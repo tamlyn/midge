@@ -20,6 +20,9 @@ const COUNT_TIME = 0.12
 // Cap on the flick push, in m/s², so a stumble with the phone can't launch it.
 const MAX_FLICK_ACCEL = 150
 
+export const MEMORY_SECONDS = 4
+export const MEMORY_WIDTH = 2.6
+
 export type Status = 'playing' | 'won' | 'lost'
 
 // One attempt at a level. Restarting throws it away and makes a new one.
@@ -30,6 +33,8 @@ export class Game {
   readonly limbs: Limbs
   readonly idle = new Idle()
   status: Status = 'playing'
+  memory: { point: Vec; remaining: number; collider: RAPIER.Collider } | null = null
+  memoryCharge = 0
   private offscreenTime = 0
   private flagTime = 0
 
@@ -39,7 +44,7 @@ export class Game {
     // The character starts at the screen centre, so the level is offset to put
     // the spawn point there.
     this.world = new World(this.physics, level, { x: -level.spawn.x, y: -level.spawn.y })
-    this.character = new Character(this.physics, { x: 0, y: 0 })
+    this.character = new Character(this.physics, { x: 0, y: 0 }, level.rule === 'flee')
     this.limbs = new Limbs(this.physics, this.character)
   }
 
@@ -57,7 +62,37 @@ export class Game {
     this.physics.step()
     const limbAccel = { x: gravity.x + inertial.x, y: gravity.y + inertial.y }
     this.limbs.update(dt, this.character, this.world, limbAccel, gravity)
-    if (this.status === 'playing') this.checkRules(dt, halfExtents)
+    if (this.status === 'playing') {
+      if (this.world.level.rule === 'memory') this.stepMemory(dt)
+      this.checkRules(dt, halfExtents)
+    }
+  }
+
+  private stepMemory(dt: number) {
+    if (this.memory) {
+      this.memory.remaining -= dt
+      if (this.memory.remaining <= 0) {
+        this.physics.removeCollider(this.memory.collider, true)
+        this.memory = null
+      }
+      return
+    }
+
+    const ground = this.character.ground
+    if (!ground || !this.character.resting || ground.normal.y < 0.95 ||
+        !this.world.memoryStones.has(ground.collider.handle)) {
+      this.memoryCharge = 0
+      return
+    }
+    this.memoryCharge += dt
+    if (this.memoryCharge < 0.45) return
+    const point = { x: ground.point.x, y: ground.point.y + 0.04 }
+    const collider = this.physics.createCollider(
+      RAPIER.ColliderDesc.cuboid(MEMORY_WIDTH / 2, 0.04)
+        .setTranslation(point.x, point.y - 0.04).setFriction(1.25),
+    )
+    this.memory = { point, collider, remaining: MEMORY_SECONDS }
+    this.memoryCharge = 0
   }
 
   // The number to show while Midge is off-screen, or null when on-screen.
@@ -79,6 +114,10 @@ export class Game {
     const flag = this.world.level.flag
     const dx = p.x - offset.x - flag.x
     const dy = p.y - offset.y - (flag.y + RIDE_HEIGHT)
+    if (this.world.level.rule === 'flee' && Math.hypot(dx, dy) < FLAG_REACH) {
+      this.status = 'won'
+      return
+    }
     const atFlag = Math.hypot(dx, dy) < FLAG_REACH && this.character.resting
     this.flagTime = atFlag ? this.flagTime + dt : 0
     if (this.flagTime > FLAG_HOLD) this.status = 'won'

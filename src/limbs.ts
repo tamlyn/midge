@@ -155,7 +155,9 @@ function collide(p: Point, world: World, dt: number) {
     const x0 = b.x + o.x - POINT_RADIUS
     const x1 = b.x + b.w + o.x + POINT_RADIUS
     const y0 = b.y + o.y - POINT_RADIUS
-    const y1 = b.y + b.h + o.y + POINT_RADIUS
+    const slope = (b.rise ?? 0) / b.w
+    const normalLength = Math.hypot(1, slope)
+    const y1 = b.y + b.h + o.y + slope * (p.pos.x - b.x - o.x) + POINT_RADIUS * normalLength
     const { x, y } = p.pos
     if (x <= x0 || x >= x1 || y <= y0 || y >= y1) continue
 
@@ -163,7 +165,7 @@ function collide(p: Point, world: World, dt: number) {
       { d: x - x0, n: { x: -1, y: 0 } },
       { d: x1 - x, n: { x: 1, y: 0 } },
       { d: y - y0, n: { x: 0, y: -1 } },
-      { d: y1 - y, n: { x: 0, y: 1 } },
+      { d: (y1 - y) / normalLength, n: { x: -slope / normalLength, y: 1 / normalLength } },
     ]
     const { d, n } = exits.reduce((best, e) => (e.d < best.d ? e : best))
     p.pos = { x: x + n.x * d, y: y + n.y * d }

@@ -16,6 +16,7 @@ export const RIDE_HEIGHT = CHARACTER_HEIGHT - TORSO_RADIUS - TORSO_HALF_HEIGHT
 const GROUND_TOLERANCE = 0.25
 
 export interface Ground {
+  collider: RAPIER.Collider
   point: Vec
   normal: Vec
   velocity: Vec
@@ -75,7 +76,7 @@ export class Character {
   // null when it isn't walking.
   private stride: number | null = null
 
-  constructor(physics: RAPIER.World, position: Vec) {
+  constructor(physics: RAPIER.World, position: Vec, private readonly fleesCentre = false) {
     this.physics = physics
     this.body = physics.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic().setTranslation(position.x, position.y).setCcdEnabled(true),
@@ -171,6 +172,7 @@ export class Character {
     if (!hit) return null
     if (dot(hit.normal, up) < Math.cos(MAX_WALKABLE_SLOPE)) return null
     return {
+      collider: hit.collider,
       point: { x: origin.x - up.x * hit.timeOfImpact, y: origin.y - up.y * hit.timeOfImpact },
       normal: hit.normal,
       velocity: hit.collider.parent()?.linvel() ?? { x: 0, y: 0 },
@@ -206,7 +208,7 @@ export class Character {
     const pos = this.body.translation()
     const groundSpeed = dot(ground.velocity, tangent)
     const relative = dot(this.body.linvel(), tangent) - groundSpeed
-    const wanted = clamp(-SEEK_GAIN * dot(pos, tangent), -params.walkSpeed, params.walkSpeed)
+    const wanted = clamp((this.fleesCentre ? 1 : -1) * SEEK_GAIN * dot(pos, tangent), -params.walkSpeed, params.walkSpeed)
     const wantedRelative = clamp(wanted - groundSpeed, -params.walkSpeed, params.walkSpeed)
     const stride = this.stride ?? clamp(relative, -params.walkSpeed, params.walkSpeed)
     this.stride = stride + clamp(wantedRelative - stride, -WALK_ACCEL * dt, WALK_ACCEL * dt)

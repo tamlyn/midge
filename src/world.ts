@@ -14,7 +14,7 @@ const MAX_SPEED = 40
 export class World {
   readonly body: RAPIER.RigidBody
   readonly level: Level
-  private readonly colliders: RAPIER.Collider[] = []
+  readonly memoryStones = new Set<number>()
   private target: Vec
   private glide: Vec = { x: 0, y: 0 }
 
@@ -25,14 +25,14 @@ export class World {
       RAPIER.RigidBodyDesc.kinematicVelocityBased().setTranslation(offset.x, offset.y),
     )
     for (const b of level.blocks) {
-      this.colliders.push(
-        physics.createCollider(
-          RAPIER.ColliderDesc.cuboid(b.w / 2, b.h / 2)
+      const shape = b.rise
+        ? RAPIER.ColliderDesc.convexHull(new Float32Array([
+            0, 0, b.w, 0, b.w, b.h + b.rise, 0, b.h,
+          ]))!.setTranslation(b.x, b.y)
+        : RAPIER.ColliderDesc.cuboid(b.w / 2, b.h / 2)
             .setTranslation(b.x + b.w / 2, b.y + b.h / 2)
-            .setFriction(SURFACES[b.surface ?? 'ground'].friction),
-          this.body,
-        ),
-      )
+      const collider = physics.createCollider(shape.setFriction(SURFACES[b.surface ?? 'ground'].friction), this.body)
+      if (b.surface === 'memory') this.memoryStones.add(collider.handle)
     }
   }
 

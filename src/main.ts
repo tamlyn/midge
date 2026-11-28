@@ -24,7 +24,6 @@ const view = new View(canvas)
 const pan = new PanInput(canvas)
 const motion = new MotionInput()
 createTuningPanel()
-showTitleScreen()
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 
 // `?level=3` jumps straight to a level for testing.
@@ -33,6 +32,8 @@ let levelIndex = validLevel(
   requestedLevel ? Number(requestedLevel) - 1 : Number(localStorage.getItem(PROGRESS_KEY)),
 )
 let game = new Game(levels[levelIndex], STEP)
+
+const menuOpen = showTitleScreen(levels, () => levelIndex, play)
 
 function validLevel(i: number) {
   return Number.isInteger(i) && i >= 0 && i < levels.length ? i : 0
@@ -74,6 +75,10 @@ function frame(now: number) {
     const panOffset = pan.offsetAt(stepTime - PAN_LATENCY)
     const delta = { x: panOffset.x - lastPanOffset.x, y: panOffset.y - lastPanOffset.y }
     lastPanOffset = panOffset
+    if (menuOpen()) {
+      accumulator -= STEP
+      continue
+    }
     if (game.status === 'playing') game.world.pan(view.pixelsToMetres(delta))
     motion.update(STEP)
     game.step(STEP, view.halfExtents, motion.gravityDirection, motion.phoneAcceleration)

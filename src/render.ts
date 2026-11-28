@@ -1,12 +1,11 @@
 import { TORSO_HALF_HEIGHT, TORSO_RADIUS, type Character } from './character'
-import { isOffscreen, type Game } from './game'
+import { isOffscreen, MEMORY_SECONDS, MEMORY_WIDTH, type Game } from './game'
 import type { Idle } from './idle'
 import { SURFACES } from './level'
 import { toScreen, type Limb, type Limbs } from './limbs'
 import type { View } from './view'
 import type { World } from './world'
 
-const GRID_SPACING = 1
 const ARROW_INSET = 0.5
 const ARROW_SIZE = 0.35
 const COUNTDOWN_INSET = 0.9
@@ -17,15 +16,23 @@ export function render(view: View, game: Game, levelIndex: number, levelCount: n
   view.begin()
 
   const o = world.offset
+  drawLandscape(view, world)
   ctx.save()
   ctx.translate(o.x, o.y)
-  drawGrid(view, o)
   drawLevel(ctx, world)
   ctx.restore()
 
+  if (game.memory) {
+    const { point, remaining } = game.memory
+    const left = point.x - MEMORY_WIDTH / 2
+    ctx.fillStyle = 'rgba(155,245,218,0.22)'
+    ctx.fillRect(left, point.y - 0.09, MEMORY_WIDTH, 0.09)
+    ctx.fillStyle = '#bcffdf'
+    ctx.fillRect(left, point.y - 0.035, MEMORY_WIDTH * remaining / MEMORY_SECONDS, 0.035)
+  }
   drawCharacter(ctx, character, game.limbs, game.idle)
   if (isOffscreen(character.position, view.halfExtents)) drawOffscreenArrow(view, character, game.countdown)
-  drawLevelName(view, `${levelIndex + 1}. ${world.level.name}`)
+  drawLevelName(view, `${levelIndex + 1}  /  ${world.level.name}`)
   if (game.status === 'won') {
     if (levelIndex < levelCount - 1) drawMessage(view, 'Done', 'Tap for the next level')
     else drawMessage(view, 'All done!', 'Tap to start again from level 1')
@@ -37,8 +44,8 @@ function drawLevelName(view: View, name: string) {
   const dpr = view.canvas.width / view.width
   ctx.save()
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  ctx.fillStyle = 'rgba(242,239,230,0.5)'
-  ctx.font = 'bold 16px system-ui, sans-serif'
+  ctx.fillStyle = '#fff1dd'
+  ctx.font = '20px Georgia, serif'
   ctx.textBaseline = 'top'
   ctx.fillText(name, 16, 16)
   ctx.restore()
@@ -100,32 +107,76 @@ function drawMessage(view: View, title: string, subtitle: string) {
   ctx.restore()
 }
 
-// A faint grid fixed to the world makes panning readable over empty space.
-function drawGrid(view: View, offset: { x: number; y: number }) {
-  const { ctx } = view
-  const half = view.halfExtents
-  const x0 = Math.floor((-half.x - offset.x) / GRID_SPACING) * GRID_SPACING
-  const x1 = -offset.x + half.x
-  const y0 = Math.floor((-half.y - offset.y) / GRID_SPACING) * GRID_SPACING
-  const y1 = -offset.y + half.y
+// Distant ridges shift by different fractions of the pan. All scenery is
+// sampled in metres so resizing the canvas preserves the landscape.
+function drawLandscape(view: View, world: World) {
+  const { ctx, halfExtents: h } = view
+  const o = world.offset
+  const sky = ctx.createLinearGradient(0, h.y, 0, -h.y)
+  const dusk = world.level.rule === 'flee'
+  sky.addColorStop(0, dusk ? '#392c49' : '#182c40')
+  sky.addColorStop(0.7, dusk ? '#c47b6a' : '#789e9c')
+  sky.addColorStop(1, '#cbb599')
+  ctx.fillStyle = sky
+  ctx.fillRect(-h.x, -h.y, h.x * 2, h.y * 2)
+  ctx.save()
+  ctx.translate(h.x * 0.52 + o.x * 0.018, h.y * 0.53 + o.y * 0.018)
+  ctx.fillStyle = dusk ? '#ffd4a3' : '#f3d5ae'
   ctx.beginPath()
-  for (let x = x0; x <= x1; x += GRID_SPACING) {
-    ctx.moveTo(x, y0)
-    ctx.lineTo(x, y1)
+  ctx.arc(0, 0, 0.5, 0, 2 * Math.PI)
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(255,229,190,.28)'
+  ctx.lineWidth = 0.012
+  for (const radius of [0.57, 0.61]) {
+    ctx.beginPath()
+    ctx.arc(0, 0, radius, 0, 2 * Math.PI)
+    ctx.stroke()
   }
-  for (let y = y0; y <= y1; y += GRID_SPACING) {
-    ctx.moveTo(x0, y)
-    ctx.lineTo(x1, y)
+  ctx.restore()
+  for (let layer = 0; layer < 3; layer++) {
+    const speed = [0.07, 0.18, 0.35][layer]
+    const baseline = 0.45 - layer * 0.9 + Math.tanh(o.y * speed) * 0.85
+    ctx.fillStyle = (dusk ? ['#99717b', '#725668', '#43394f'] : ['#779493', '#50787a', '#33575e'])[layer]
+    ctx.beginPath()
+    ctx.moveTo(-h.x, -h.y)
+    for (let x = -h.x; x < h.x + 0.06; x += 0.055) {
+      const t = x - o.x * speed + layer * 8
+      const ridge = Math.abs(Math.sin(t * 0.49)) * 0.9 + Math.sin(t * 1.7) * 0.19 + Math.sin(t * 6.8) * 0.055
+      ctx.lineTo(x, baseline + ridge)
+    }
+    ctx.lineTo(h.x + 0.06, -h.y)
+    ctx.fill()
   }
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)'
-  ctx.lineWidth = 0.02
-  ctx.stroke()
 }
 
 function drawLevel(ctx: CanvasRenderingContext2D, world: World) {
   for (const b of world.level.blocks) {
-    ctx.fillStyle = SURFACES[b.surface ?? 'ground'].colour
-    ctx.fillRect(b.x, b.y, b.w, b.h)
+    const top = b.y + b.h
+    const rise = b.rise ?? 0
+    ctx.fillStyle = b.surface ? SURFACES[b.surface].colour : '#263c46'
+    ctx.beginPath()
+    ctx.moveTo(b.x, b.y)
+    ctx.lineTo(b.x + b.w, b.y)
+    ctx.lineTo(b.x + b.w, top + rise)
+    ctx.lineTo(b.x, top)
+    ctx.closePath()
+    ctx.fill()
+    ctx.strokeStyle = b.surface === 'memory' ? '#b8ffe2' : b.surface === 'ice' ? '#dcffff' : '#d7c79e'
+    ctx.lineWidth = 0.045
+    ctx.beginPath()
+    ctx.moveTo(b.x, top - 0.025)
+    ctx.lineTo(b.x + b.w, top + rise - 0.025)
+    ctx.stroke()
+    // Fine hatch marks follow the cut edge of the rock.
+    ctx.strokeStyle = 'rgba(203,222,208,.21)'
+    ctx.lineWidth = 0.014
+    ctx.beginPath()
+    for (let dx = 0.12; dx < b.w - 0.1; dx += 0.15) {
+      const y = top + rise * dx / b.w - 0.08
+      ctx.moveTo(b.x + dx, y)
+      ctx.lineTo(b.x + dx - 0.085, y - 0.13)
+    }
+    ctx.stroke()
   }
 
   const f = world.level.flag
