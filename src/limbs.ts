@@ -1,8 +1,8 @@
 import RAPIER from '@dimforge/rapier2d-compat'
 import { dot, type Character } from './character'
-import type { Vec } from './level'
+import type { Block, Disc, Vec } from './level'
 import { Pose } from './pose'
-import type { World } from './world'
+import type { Solid, World } from './world'
 
 // Arms and legs are visual only: chains of points simulated here, separate from
 // Rapier, so they can flail freely without ever disturbing the character's
@@ -18,6 +18,12 @@ const FRICTION = 20
 // Muscle spring and damping at full strength, as accelerations.
 const MUSCLE_STIFFNESS = 600
 const MUSCLE_DAMPING = 25
+
+// Where a hand or foot pressed against the level, in its body's coordinates.
+export interface Touch {
+  solid: Solid
+  at: Vec
+}
 
 export type LimbKind = 'arm' | 'leg'
 // Far limbs are drawn behind the torso, near ones in front.
@@ -74,6 +80,8 @@ export class Limb {
 
 export class Limbs {
   readonly limbs: Limb[]
+  // Everywhere a hand or foot touched the level in the last update.
+  touches: Touch[] = []
   private readonly pose: Pose
 
   constructor(physics: RAPIER.World, character: Character) {
@@ -94,12 +102,13 @@ export class Limbs {
       root.prev = root.pos
       root.pos = toScreen(character, limb.anchor)
     }
-    this.pose.apply(dt, this.limbs, world, gravity)
-    for (const limb of this.limbs) stepLimb(limb, dt, world, accel)
+    this.pose.apply(dt, this.limbs, gravity)
+    this.touches = []
+    for (const limb of this.limbs) stepLimb(limb, dt, world, accel, this.touches)
   }
 }
 
-function stepLimb(limb: Limb, dt: number, world: World, accel: Vec) {
+function stepLimb(limb: Limb, dt: number, world: World, accel: Vec, touches: Touch[]) {
   const [root, joint, end] = limb.points
   if (limb.placed) {
     joint.prev = joint.pos
@@ -131,8 +140,8 @@ function stepLimb(limb: Limb, dt: number, world: World, accel: Vec) {
   for (let i = 0; i < ITERATIONS; i++) {
     satisfyLength(root, joint, limb.lengths[0], 0, 1)
     satisfyLength(joint, end, limb.lengths[1], 0.5, 0.5)
-    collide(joint, world, dt)
-    collide(end, world, dt)
+    collide(joint, world, dt, touches)
+    collide(end, world, dt, touches)
   }
 }
 
@@ -146,30 +155,20 @@ function satisfyLength(a: Point, b: Point, length: number, aWeight: number, bWei
   b.pos = { x: b.pos.x - dx * diff * bWeight, y: b.pos.y - dy * diff * bWeight }
 }
 
-// Pushes a point out of any level block, with friction against the block's
-// motion so hands and feet drag along with the world.
-function collide(p: Point, world: World, dt: number) {
-  const o = world.offset
-  const wv = world.body.linvel()
-  for (const b of world.level.blocks) {
-    const x0 = b.x + o.x - POINT_RADIUS
-    const x1 = b.x + b.w + o.x + POINT_RADIUS
-    const y0 = b.y + o.y - POINT_RADIUS
-    const slope = (b.rise ?? 0) / b.w
-    const normalLength = Math.hypot(1, slope)
-    const y1 = b.y + b.h + o.y + slope * (p.pos.x - b.x - o.x) + POINT_RADIUS * normalLength
-    const { x, y } = p.pos
-    if (x <= x0 || x >= x1 || y <= y0 || y >= y1) continue
+// Pushes a point out of any level solid, with friction against the solid's
+// motion so hands and feet drag along with the world. Returns where it touched,
+// in the solid's body coordinates, if it did.
+function collide(p: Point, world: World, dt: number, touches: Touch[]) {
+  for (const solid of world.solids) {
+    if (!solid.collider.isEnabled()) continue
+    const o = solid.body.translation()
+    const exit = solid.kind === 'block' ? blockExit(p.pos, solid.block, o) : discExit(p.pos, solid.disc, o)
+    if (!exit) continue
+    const { d, n } = exit
+    p.pos = { x: p.pos.x + n.x * d, y: p.pos.y + n.y * d }
+    touches.push({ solid, at: { x: p.pos.x - o.x, y: p.pos.y - o.y } })
 
-    const exits = [
-      { d: x - x0, n: { x: -1, y: 0 } },
-      { d: x1 - x, n: { x: 1, y: 0 } },
-      { d: y - y0, n: { x: 0, y: -1 } },
-      { d: (y1 - y) / normalLength, n: { x: -slope / normalLength, y: 1 / normalLength } },
-    ]
-    const { d, n } = exits.reduce((best, e) => (e.d < best.d ? e : best))
-    p.pos = { x: x + n.x * d, y: y + n.y * d }
-
+    const wv = solid.body.linvel()
     const worldMove = { x: wv.x * dt, y: wv.y * dt }
     let rel = { x: p.pos.x - p.prev.x - worldMove.x, y: p.pos.y - p.prev.y - worldMove.y }
     const normal = dot(rel, n)
@@ -178,6 +177,35 @@ function collide(p: Point, world: World, dt: number) {
     rel = { x: rel.x * keep, y: rel.y * keep }
     p.prev = { x: p.pos.x - worldMove.x - rel.x, y: p.pos.y - worldMove.y - rel.y }
   }
+}
+
+// The shortest way out of a block, if the point is inside it.
+function blockExit(p: Vec, b: Block, o: Vec): { d: number; n: Vec } | null {
+  const x0 = b.x + o.x - POINT_RADIUS
+  const x1 = b.x + b.w + o.x + POINT_RADIUS
+  const y0 = b.y + o.y - POINT_RADIUS
+  const slope = (b.rise ?? 0) / b.w
+  const normalLength = Math.hypot(1, slope)
+  const y1 = b.y + b.h + o.y + slope * (p.x - b.x - o.x) + POINT_RADIUS * normalLength
+  const { x, y } = p
+  if (x <= x0 || x >= x1 || y <= y0 || y >= y1) return null
+  const exits = [
+    { d: x - x0, n: { x: -1, y: 0 } },
+    { d: x1 - x, n: { x: 1, y: 0 } },
+    { d: y - y0, n: { x: 0, y: -1 } },
+    { d: (y1 - y) / normalLength, n: { x: -slope / normalLength, y: 1 / normalLength } },
+  ]
+  return exits.reduce((best, e) => (e.d < best.d ? e : best))
+}
+
+function discExit(p: Vec, disc: Disc, o: Vec): { d: number; n: Vec } | null {
+  const dx = p.x - disc.x - o.x
+  const dy = p.y - disc.y - o.y
+  const r = Math.hypot(dx, dy)
+  const reach = disc.r + POINT_RADIUS
+  if (r >= reach) return null
+  if (r === 0) return { d: reach, n: { x: 0, y: 1 } }
+  return { d: reach - r, n: { x: dx / r, y: dy / r } }
 }
 
 export function toScreen(character: Character, local: Vec): Vec {

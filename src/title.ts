@@ -7,17 +7,11 @@ const PORTRAIT_PHONE = '(orientation: portrait) and (pointer: coarse)'
 
 import type { Level } from './level'
 
-function instruction(level: Level) {
-  if (level.rule === 'flee') return 'Midge flees the screen centre. Nudge her right, then draw the flag into her path.'
-  if (level.rule === 'memory') return 'Rest on mint stone. When its echo lights up, slide the next bank under Midge before it fades.'
-  return 'Drag the ground left. Midge walks toward the screen centre. Bring the flag to her feet.'
-}
-
 export function showTitleScreen(levels: Level[], current: () => number, choose: (index: number) => void) {
   const overlay = document.createElement('section')
   overlay.className = 'title'
   overlay.innerHTML = `
-    <header><p>Experiments in perspective</p><h1>Midge</h1></header>
+    <header><p>Thought experiments</p><h1>Midge</h1></header>
     <div class="course">
       <select aria-label="Choose an experiment"></select>
       <p class="instruction"></p>
@@ -27,16 +21,15 @@ export function showTitleScreen(levels: Level[], current: () => number, choose: 
   `
   const picker = overlay.querySelector('select')!
   levels.forEach((level, i) => {
-    const chapter = level.rule ? 'Thought experiment' : 'Frames of reference'
-    picker.add(new Option(`${chapter} · ${level.name}`, String(i)))
+    picker.add(new Option(`${i + 1}. ${level.chapter} · ${level.name}`, String(i)))
   })
   const hint = overlay.querySelector('.instruction')!
   function open() {
     picker.value = String(current())
-    hint.textContent = instruction(levels[current()])
+    hint.textContent = levels[current()].hint
     document.body.appendChild(overlay)
   }
-  picker.onchange = () => { hint.textContent = instruction(levels[Number(picker.value)]) }
+  picker.onchange = () => { hint.textContent = levels[Number(picker.value)].hint }
   overlay.querySelector('button')!.onclick = async () => {
     if (matchMedia(PORTRAIT_PHONE).matches) return
     if (Number(picker.value) !== current()) choose(Number(picker.value))

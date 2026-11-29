@@ -69,6 +69,12 @@ export class Character {
   slipping = false
   // Angle the character holds itself at away from upright, for fidgeting.
   lean = 0
+  // The point on screen the character walks towards (or away from, when it
+  // flees), or null to stand still.
+  goal: Vec | null = { x: 0, y: 0 }
+  flees = false
+  // Held limp, as if knocked down, for as long as this is set.
+  limp = false
 
   private readonly physics: RAPIER.World
   private downTime = 0
@@ -76,7 +82,7 @@ export class Character {
   // null when it isn't walking.
   private stride: number | null = null
 
-  constructor(physics: RAPIER.World, position: Vec, private readonly fleesCentre = false) {
+  constructor(physics: RAPIER.World, position: Vec) {
     this.physics = physics
     this.body = physics.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic().setTranslation(position.x, position.y).setCcdEnabled(true),
@@ -104,6 +110,9 @@ export class Character {
     const g = Math.hypot(gravity.x, gravity.y)
     if (g === 0) {
       this.ground = null
+      this.stride = null
+      if (this.limp) this.state = 'down'
+      else if (this.state !== 'down' && this.state !== 'gettingUp') this.state = 'airborne'
       return
     }
     const up = { x: -gravity.x / g, y: -gravity.y / g }
@@ -124,10 +133,11 @@ export class Character {
     this.body.applyImpulse({ x: accel.x * m, y: accel.y * m }, true)
   }
 
-  limitSpeed(max: number) {
-    const v = this.body.linvel()
+  // Caps speed relative to the air, which moves at `air`.
+  limitSpeed(max: number, air: Vec) {
+    const v = sub(this.body.linvel(), air)
     const speed = Math.hypot(v.x, v.y)
-    if (speed > max) this.body.setLinvel({ x: (v.x * max) / speed, y: (v.y * max) / speed }, true)
+    if (speed > max) this.body.setLinvel({ x: air.x + (v.x * max) / speed, y: air.y + (v.y * max) / speed }, true)
   }
 
   // Tipping past the knockdown angle leaves the character limp for a while,
@@ -135,6 +145,11 @@ export class Character {
   // up. Returns the current muscle strength from 0 to 1.
   private updateState(dt: number, up: Vec): number {
     const tilt = Math.abs(this.tiltError(up))
+    if (this.limp) {
+      this.state = 'down'
+      this.downTime = 0
+      return 0
+    }
     if (this.state === 'down' || this.state === 'gettingUp') {
       this.downTime += dt
       const ramp = clamp((this.downTime - DOWN_DURATION) / GET_UP_DURATION, 0, 1)
@@ -199,7 +214,7 @@ export class Character {
     return Math.min(1, accel / (g * cos))
   }
 
-  // Walks towards the screen centre (the origin), holding on with friction
+  // Walks towards its goal, holding on with friction
   // against gravity's pull down the slope. The grip pushes at the feet, below
   // the centre of mass, so a lurch of the ground makes the body lean; how far
   // below is the wobble setting.
@@ -208,7 +223,10 @@ export class Character {
     const pos = this.body.translation()
     const groundSpeed = dot(ground.velocity, tangent)
     const relative = dot(this.body.linvel(), tangent) - groundSpeed
-    const wanted = clamp((this.fleesCentre ? 1 : -1) * SEEK_GAIN * dot(pos, tangent), -params.walkSpeed, params.walkSpeed)
+    // Without a goal it stands still on the ground, wherever that goes.
+    const wanted = this.goal
+      ? clamp((this.flees ? 1 : -1) * SEEK_GAIN * dot(sub(pos, this.goal), tangent), -params.walkSpeed, params.walkSpeed)
+      : groundSpeed
     const wantedRelative = clamp(wanted - groundSpeed, -params.walkSpeed, params.walkSpeed)
     const stride = this.stride ?? clamp(relative, -params.walkSpeed, params.walkSpeed)
     this.stride = stride + clamp(wantedRelative - stride, -WALK_ACCEL * dt, WALK_ACCEL * dt)

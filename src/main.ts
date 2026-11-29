@@ -3,6 +3,7 @@ import { Game } from './game'
 import { MotionInput } from './input/motion'
 import { PanInput } from './input/pan'
 import { levels } from './levels'
+import { TIME_PER_METRE } from './mechanics/time'
 import { params } from './params'
 import { render } from './render'
 import { showTitleScreen } from './title'
@@ -46,8 +47,11 @@ function play(index: number) {
   game = new Game(levels[index], STEP)
 }
 
+// Some levels remember how earlier attempts ended.
 function restart() {
-  play(levelIndex)
+  const remains = game.level.rule === 'recurrence' ? game.nextRemains() : []
+  game.free()
+  game = new Game(levels[levelIndex], STEP, remains)
 }
 
 pan.onPress = () => {
@@ -55,7 +59,11 @@ pan.onPress = () => {
   else game.world.stop()
 }
 pan.onRelease = (velocity) => {
-  if (game.status === 'playing') game.world.release(view.pixelsToMetres(velocity))
+  const v = view.pixelsToMetres(velocity)
+  // Vertical drags move through time on the block-universe level, and time
+  // doesn't glide.
+  if (game.level.rule === 'time') v.y = 0
+  if (game.status === 'playing') game.world.release(v)
 }
 
 if (import.meta.env.DEV)
@@ -79,7 +87,14 @@ function frame(now: number) {
       accumulator -= STEP
       continue
     }
-    if (game.status === 'playing') game.world.pan(view.pixelsToMetres(delta))
+    if (game.status === 'playing') {
+      const move = view.pixelsToMetres(delta)
+      if (game.level.rule === 'time') {
+        game.scrub(move.y * TIME_PER_METRE)
+        move.y = 0
+      }
+      game.world.pan(move)
+    }
     motion.update(STEP)
     game.step(STEP, view.halfExtents, motion.gravityDirection, motion.phoneAcceleration)
     accumulator -= STEP

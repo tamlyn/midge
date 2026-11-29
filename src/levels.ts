@@ -1,14 +1,56 @@
 import type { Level } from './level'
 
-// Each level introduces one idea, then the last puts them together. In every
-// level the main floor's top is y = 0, Midge is 1.2 m tall and the spawn is the
-// centre of Midge's torso. Steps up to 0.4 m can be walked; anything taller
-// needs a throw, a tilt or a quick pan.
+// Each level is a thought experiment. In most of them the main floor's top is
+// y = 0, Midge is 1.2 m tall and the spawn is the centre of Midge's torso.
+// Steps up to 0.4 m can be walked; anything taller needs a throw, a tilt or a
+// quick pan. Pits are bottomless.
+const GALILEO = 'Galileo’s ship'
+const NATURE = 'Natural places'
+const PERCEPTION = 'To be is to be perceived'
+const TIME = 'Time'
+const SELF = 'The self'
+
 export const levels: Level[] = [
   {
-    name: 'Follow Midge',
+    name: 'The cave',
+    chapter: 'Plato’s cave',
+    quote: {
+      text: 'To them, the truth would be literally nothing but the shadows of the images.',
+      by: 'Plato, Republic',
+    },
+    hint: 'Drag the ground left. Midge walks towards the middle of the screen. Lead her out of the cave.',
+    rule: 'cave',
+    caveMouth: 34,
     spawn: { x: 0, y: 0.9 },
-    flag: { x: 24, y: 0.4 },
+    flags: [{ x: 50, y: 0.6 }],
+    blocks: [
+      { x: -7, y: -6, w: 1, h: 13 },
+      { x: -6, y: -6, w: 12, h: 6 },
+      { x: 6, y: -6, w: 4, h: 6.3 },
+      { x: 10, y: -6, w: 5, h: 6.6 },
+      { x: 15, y: -6, w: 5, h: 6.6, rise: -0.6 },
+      { x: 20, y: -6, w: 6, h: 6 },
+      { x: 26, y: -6, w: 3, h: 5.65 },
+      { x: 29, y: -6, w: 8, h: 6 },
+      { x: -7, y: 3.4, w: 41, h: 4 },
+      { x: 8, y: 2.6, w: 0.8, h: 1 },
+      { x: 18, y: 2.8, w: 1, h: 1 },
+      { x: 30, y: 2.7, w: 0.7, h: 1 },
+      { x: 37, y: -6, w: 6, h: 6, rise: 0.6 },
+      { x: 43, y: -6, w: 10, h: 6.6 },
+      { x: 53, y: -6, w: 1, h: 11 },
+    ],
+  },
+  {
+    name: 'Follow Midge',
+    chapter: GALILEO,
+    quote: {
+      text: 'Nor could you tell from any of them whether the ship was moving or standing still.',
+      by: 'Galileo, Dialogue Concerning the Two Chief World Systems',
+    },
+    hint: 'Drag the ground left. Midge walks to stay in the middle of the screen. Bring the flag to her feet.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 24, y: 0.4 }],
     blocks: [
       { x: -6, y: -1, w: 1, h: 6 },
       { x: -5, y: -1, w: 14, h: 1 },
@@ -23,8 +65,10 @@ export const levels: Level[] = [
     // Midge falls in mid-air relative to the screen, so the player drags the
     // far side under Midge.
     name: 'Mind the gap',
+    chapter: GALILEO,
+    hint: 'Off an edge, Midge hangs in the screen’s air for a moment. Drag the far side under her.',
     spawn: { x: 0, y: 0.9 },
-    flag: { x: 36, y: -2 },
+    flags: [{ x: 36, y: -2 }],
     blocks: [
       { x: -6, y: -1, w: 1, h: 6 },
       { x: -5, y: -1, w: 13, h: 1 },
@@ -36,8 +80,10 @@ export const levels: Level[] = [
   },
   {
     name: 'Up you go',
+    chapter: GALILEO,
+    hint: 'Flick the phone upwards (or press space) to throw Midge onto the ledges.',
     spawn: { x: 0, y: 0.9 },
-    flag: { x: 29, y: 1 },
+    flags: [{ x: 29, y: 1 }],
     blocks: [
       { x: -6, y: -1, w: 1, h: 6 },
       { x: -5, y: -1, w: 11, h: 1 },
@@ -51,8 +97,10 @@ export const levels: Level[] = [
   {
     // Ice lets go at a slight tilt, so the phone has to be held level.
     name: 'Slippery',
+    chapter: GALILEO,
+    hint: 'Ice lets go at the slightest tilt. Hold the phone level (← → on a keyboard).',
     spawn: { x: 0, y: 0.9 },
-    flag: { x: 28, y: 0 },
+    flags: [{ x: 28, y: 0 }],
     blocks: [
       { x: -6, y: -1, w: 1, h: 6 },
       { x: -5, y: -1, w: 10, h: 1 },
@@ -66,8 +114,10 @@ export const levels: Level[] = [
   {
     // Turning the phone on its side makes the shaft's wall a floor.
     name: 'Shaft',
+    chapter: GALILEO,
+    hint: 'Turn the phone on its side so the shaft’s wall becomes the floor.',
     spawn: { x: 0, y: 0.9 },
-    flag: { x: 22, y: 11 },
+    flags: [{ x: 22, y: 11 }],
     blocks: [
       { x: -6, y: -1, w: 1, h: 9 },
       { x: -5, y: -1, w: 19, h: 1 },
@@ -82,8 +132,10 @@ export const levels: Level[] = [
     // The floor runs out but the ceiling doesn't: turn the phone upside down
     // to walk along it, then back again to drop onto the far side.
     name: 'Upside down',
+    chapter: GALILEO,
+    hint: 'Turn the phone upside down to walk on the ceiling, then back again to drop down.',
     spawn: { x: 0, y: 0.9 },
-    flag: { x: 28, y: 0 },
+    flags: [{ x: 28, y: 0 }],
     blocks: [
       { x: -6, y: -1, w: 1, h: 5 },
       { x: -5, y: -1, w: 12, h: 1 },
@@ -93,9 +145,88 @@ export const levels: Level[] = [
     ],
   },
   {
-    name: 'Grand tour',
+    // A drop onto thorns is only safe if the bed is already falling away at
+    // nearly Midge's speed when she reaches it.
+    name: 'Thorns',
+    chapter: GALILEO,
+    quote: {
+      text: 'Men are disturbed not by things, but by the views which they take of things.',
+      by: 'Epictetus, Enchiridion',
+    },
+    hint: 'Thorns only hurt if Midge meets them fast. As she drops, drag them down with her, then ease off.',
     spawn: { x: 0, y: 0.9 },
-    flag: { x: 47, y: 11 },
+    flags: [{ x: 52, y: -6 }],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 11, h: 1 },
+      { x: 6, y: -6, w: 7, h: 4, surface: 'thorns' },
+      { x: 13, y: -6, w: 5, h: 4 },
+      { x: 18, y: -9, w: 4, h: 5.8, surface: 'thorns' },
+      { x: 22, y: -9, w: 6, h: 7 },
+      { x: 28, y: -9, w: 4, h: 5.6, surface: 'thorns' },
+      { x: 32, y: -9, w: 4, h: 4.6, surface: 'thorns' },
+      { x: 36, y: -9, w: 4, h: 3.6, surface: 'thorns' },
+      { x: 40, y: -9, w: 16, h: 3 },
+      { x: 56, y: -9, w: 1, h: 7 },
+    ],
+  },
+  {
+    // A gadfly is faster than Midge can walk, so the way to lose one is to
+    // get her airborne and pan the level away under her.
+    name: 'The gadfly',
+    chapter: GALILEO,
+    quote: { text: 'I am that gadfly which God has attached to the state.', by: 'Socrates, in Plato’s Apology' },
+    hint: 'Gadflies chase Midge faster than she can walk. Get her into the air, then pan fast to leave them behind.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 76, y: -2 }],
+    gadflies: [
+      { x: 13, y: 1.5 },
+      { x: 44, y: -1 },
+      { x: 63, y: 0 },
+    ],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 14, h: 1 },
+      { x: 9, y: -4, w: 41, h: 1 },
+      { x: 53, y: -4, w: 13, h: 1 },
+      { x: 66, y: -4, w: 4, h: 1.9 },
+      { x: 70, y: -4, w: 10, h: 2 },
+      { x: 80, y: -4, w: 1, h: 6 },
+    ],
+  },
+  {
+    // The cloud lives in the screen's frame, like Midge, so only roofs in the
+    // level can keep the rain off her.
+    name: 'Her own weather',
+    chapter: GALILEO,
+    quote: { text: 'They change their sky, not their soul, who rush across the sea.', by: 'Horace, Epistles' },
+    hint: 'The cloud keeps up with Midge however you pan. Keep a roof over her, or drag her out from under it.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 66, y: -0.6 }],
+    cloud: { y: 3, width: 3.2, speed: 1 },
+    blocks: [
+      { x: -8, y: -1, w: 1, h: 6 },
+      { x: -7, y: -1, w: 26, h: 1 },
+      { x: 19, y: -1, w: 10, h: 1.4 },
+      { x: 29, y: -1, w: 14, h: 1 },
+      { x: 43, y: -1, w: 6, h: 1, rise: -0.6 },
+      { x: 49, y: -1.6, w: 20, h: 1 },
+      { x: 69, y: -1.6, w: 1, h: 6 },
+      { x: -7, y: 2.3, w: 13, h: 0.3 },
+      { x: 9, y: 2.3, w: 7, h: 0.3 },
+      { x: 20, y: 2.7, w: 4, h: 0.3 },
+      { x: 28, y: 2.3, w: 12, h: 0.3 },
+      { x: 44, y: 1.8, w: 3, h: 0.3 },
+      { x: 51, y: 1.7, w: 4, h: 0.3 },
+      { x: 59, y: 1.7, w: 10, h: 0.3 },
+    ],
+  },
+  {
+    name: 'Grand tour',
+    chapter: GALILEO,
+    hint: 'Everything so far, in one go.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 47, y: 11 }],
     blocks: [
       { x: -11, y: -1, w: 1, h: 9 },
       { x: -10, y: -1, w: 22, h: 1 },
@@ -111,9 +242,12 @@ export const levels: Level[] = [
   },
   {
     name: 'Eccentricity',
+    chapter: NATURE,
+    quote: { text: 'Fire moves away from the centre, and earth towards it.', by: 'after Aristotle, On the Heavens' },
+    hint: 'Here Midge is fire: she flees the middle of the screen. Nudge her right, then draw the flag into her path.',
     rule: 'flee',
     spawn: { x: 0, y: 0.9 },
-    flag: { x: 14, y: 0 },
+    flags: [{ x: 14, y: 0 }],
     blocks: [
       { x: -4, y: -2, w: 7, h: 2 },
       { x: 3, y: -2, w: 4, h: 2, rise: 1 },
@@ -123,16 +257,344 @@ export const levels: Level[] = [
     ],
   },
   {
+    // Lodestone recesses have their own down. The first turns the ceiling
+    // into a floor over a pit; the others let Midge walk up cliff faces and
+    // fall sideways across a chasm.
+    name: 'Lodestones',
+    chapter: NATURE,
+    quote: { text: 'The magnet has a soul in it because it moves the iron.', by: 'Thales, as reported by Aristotle' },
+    hint: 'Inside a lodestone recess, down is towards the lodestone. Walk her in, then pan to walk her along it.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 56, y: 4 }],
+    zones: [
+      { x: 8.5, y: 0.6, w: 13, h: 2.6, down: { x: 0, y: 1 } },
+      { x: 27.5, y: 0, w: 3.6, h: 6, down: { x: 1, y: 0 } },
+      { x: 40, y: -6, w: 7, h: 11.4, down: { x: 1, y: 0 } },
+    ],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 15, h: 1 },
+      { x: 7, y: 3.2, w: 16, h: 1, surface: 'lodestone' },
+      { x: 20, y: -1, w: 10, h: 1 },
+      { x: 30, y: -1, w: 10, h: 6, surface: 'lodestone' },
+      { x: 47, y: -8, w: 14, h: 12, surface: 'lodestone' },
+      { x: 61, y: -8, w: 1, h: 16 },
+    ],
+  },
+  {
+    // Each sun-stone pulls Midge towards its centre within its field, so she
+    // can walk all the way round one. Getting to the next takes a throw.
+    name: 'Copernicus',
+    chapter: NATURE,
+    quote: { text: 'In the middle of all sits the Sun enthroned.', by: 'Copernicus, On the Revolutions' },
+    hint: 'Near a sun-stone, down points at its centre. Throw Midge (flick, or space) and bring the next stone under her.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 42, y: 5 }],
+    discs: [
+      { x: 0, y: -3, r: 3, field: 6.5 },
+      { x: 11, y: -1, r: 2, field: 5 },
+      { x: 20, y: 3, r: 2.5, field: 5.5 },
+      { x: 30, y: 0, r: 1.5, field: 4.5 },
+      { x: 42, y: 2, r: 3, field: 7 },
+    ],
+    blocks: [],
+  },
+  {
+    // In free fall Midge shares the lift's frame, so panning only moves the
+    // view. Only accelerating the phone can push her, and a push needs a
+    // surface to push off.
+    name: 'Einstein’s lift',
+    chapter: NATURE,
+    quote: { text: 'If a person falls freely he will not feel his own weight.', by: 'Einstein' },
+    hint: 'Weightless, Midge ignores panning, which only moves your view. Jolt the phone to push her off the walls (aim with ← →, push with space).',
+    rule: 'freefall',
+    spawn: { x: 0, y: -3 },
+    flags: [{ x: 32, y: -4 }],
+    blocks: [
+      { x: -6, y: -5, w: 42, h: 1 },
+      { x: -6, y: 4, w: 42, h: 1 },
+      { x: -6, y: -5, w: 1, h: 10 },
+      { x: 35, y: -5, w: 1, h: 10 },
+      { x: 6, y: -4, w: 0.6, h: 5.5 },
+      { x: 13, y: -1.5, w: 0.6, h: 5.5 },
+      { x: 20, y: -4, w: 0.6, h: 5.5 },
+      { x: 25, y: -1, w: 4, h: 2 },
+    ],
+  },
+  {
+    name: 'Esse est percipi',
+    chapter: PERCEPTION,
+    quote: { text: 'Their esse is percipi.', by: 'Berkeley, Principles of Human Knowledge' },
+    hint: 'Violet blocks are solid only while they’re wholly on screen. Keep bridges in view; look away from walls.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 61, y: -1.4 }],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 11, h: 1 },
+      { x: 6, y: -0.4, w: 5, h: 0.4, surface: 'percept' },
+      { x: 11, y: -1, w: 9, h: 1 },
+      { x: 16, y: 0, w: 0.8, h: 3.4, surface: 'percept' },
+      { x: 20, y: -0.4, w: 4.5, h: 0.4, surface: 'percept' },
+      { x: 24.5, y: -6, w: 1, h: 6 },
+      { x: 25.5, y: -0.4, w: 4.5, h: 0.4, surface: 'percept' },
+      { x: 30, y: -1, w: 10, h: 1 },
+      { x: 35, y: 0, w: 0.8, h: 2.6, surface: 'percept' },
+      { x: 35, y: 2.6, w: 6, h: 0.3 },
+      { x: 40, y: -0.4, w: 3, h: 0.4, surface: 'percept' },
+      { x: 43, y: -1, w: 5, h: 1 },
+      // Taller than the screen, so it can never be seen whole.
+      { x: 46, y: 0, w: 0.8, h: 9, surface: 'percept' },
+      { x: 48, y: -1.8, w: 4, h: 0.4, surface: 'percept' },
+      { x: 52, y: -1.8, w: 4, h: 0.4, surface: 'percept' },
+      { x: 56, y: -2.4, w: 8, h: 1 },
+      { x: 64, y: -2.4, w: 1, h: 6 },
+    ],
+  },
+  {
+    name: 'The look',
+    chapter: PERCEPTION,
+    quote: { text: 'I am ashamed of myself as I appear to the Other.', by: 'Sartre, Being and Nothingness' },
+    hint: 'While a watcher sees her, Midge goes limp. Wait for its gaze to pass, or carry her through on ice.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 56, y: 0 }],
+    watchers: [
+      { x: 14, y: 3.8, facing: -100, sweep: 40, period: 5, range: 9, spread: 12 },
+      { x: 27, y: 3.4, facing: -90, sweep: 0, period: 1, range: 6, spread: 26 },
+      { x: 37, y: 3.8, facing: -90, sweep: 55, period: 3.5, range: 8, spread: 10 },
+      { x: 56, y: 4, facing: -90, sweep: 45, period: 4, range: 7, spread: 8 },
+    ],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 13, h: 1 },
+      { x: 8, y: -1, w: 6, h: 1, rise: -0.8 },
+      { x: 14, y: -1.8, w: 9, h: 1 },
+      { x: 23, y: -1.8, w: 9, h: 1, surface: 'ice' },
+      { x: 32, y: -1.8, w: 3, h: 1 },
+      { x: 38.5, y: -1.8, w: 5, h: 1 },
+      { x: 43.5, y: -1.8, w: 2, h: 1.4 },
+      { x: 45.5, y: -1, w: 13, h: 1, surface: 'ice' },
+      { x: 58.5, y: -1, w: 1, h: 6 },
+    ],
+  },
+  {
+    name: 'Molyneux',
+    chapter: PERCEPTION,
+    quote: { text: 'No man’s knowledge here can go beyond his experience.', by: 'Locke, An Essay Concerning Human Understanding' },
+    hint: 'In the dark you see only what Midge touches. Feel for the edges; a throw lets her hands find the walls.',
+    rule: 'dark',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 53, y: 0 }],
+    blocks: [
+      { x: -7, y: -1, w: 1, h: 6 },
+      { x: -6, y: -1, w: 10, h: 1 },
+      { x: 4, y: -1, w: 4, h: 1.35 },
+      { x: 8, y: -1, w: 5, h: 1 },
+      { x: 13, y: -1.8, w: 3, h: 1 },
+      { x: 16, y: -1.8, w: 1, h: 1.4 },
+      { x: 17, y: -1, w: 6, h: 1 },
+      { x: 23, y: -1, w: 5, h: 1, surface: 'ice' },
+      { x: 28, y: -1, w: 10, h: 2 },
+      { x: 23, y: 2.7, w: 11, h: 1 },
+      { x: 41, y: -1, w: 6, h: 2 },
+      { x: 47, y: -1, w: 8, h: 1 },
+      { x: 55, y: -1, w: 1, h: 6 },
+    ],
+  },
+  {
     name: 'Duration',
+    chapter: TIME,
+    quote: { text: 'Duration is the continuous progress of the past which gnaws into the future.', by: 'Bergson, Creative Evolution' },
+    hint: 'Rest Midge on mint stone. When its echo lights up, slide the next bank under her before it fades.',
     rule: 'memory',
     spawn: { x: 0, y: 0.9 },
-    flag: { x: 23, y: 0 },
+    flags: [{ x: 23, y: 0 }],
     blocks: [
       { x: -5, y: -2, w: 5.8, h: 2 },
       { x: 0.8, y: -2, w: 2, h: 2, surface: 'memory' },
       { x: 9, y: -2, w: 2, h: 2 },
       { x: 11, y: -2, w: 2, h: 2, surface: 'memory' },
       { x: 21, y: -2, w: 5, h: 2 },
+    ],
+  },
+  {
+    name: 'Expectation',
+    chapter: TIME,
+    quote: { text: 'A present of things future: expectation.', by: 'Augustine, Confessions' },
+    hint: 'Walk Midge off the end of amber stone and she expects the ground to go on. The faster she walks, the further it reaches.',
+    rule: 'expectation',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 56, y: -2 }],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 9, h: 1 },
+      { x: 4, y: -1, w: 4, h: 1, surface: 'hope' },
+      { x: 10, y: -1, w: 3, h: 1, surface: 'hope' },
+      { x: 16, y: -1, w: 5, h: 1 },
+      { x: 21, y: -2, w: 4, h: 1, surface: 'hope' },
+      { x: 28.6, y: -2, w: 6, h: 1, surface: 'hope' },
+      { x: 38, y: -3, w: 5, h: 1 },
+      { x: 43, y: -3, w: 3, h: 1, surface: 'hope' },
+      { x: 49, y: -3, w: 10, h: 1 },
+      { x: 59, y: -3, w: 1, h: 6 },
+    ],
+  },
+  {
+    // Every moving part is a function of the level's time, which the player
+    // drags. Each obstacle is only passable at some times, so Midge has to be
+    // past one before the clock is moved for the next.
+    name: 'Block universe',
+    chapter: TIME,
+    quote: {
+      text: 'The distinction between past, present and future is only a stubbornly persistent illusion.',
+      by: 'Einstein, letter to the Besso family',
+    },
+    hint: 'Drag up and down to move the level through time, left and right through space. Midge keeps her own time. Drag diagonally to keep a moving part still on screen.',
+    rule: 'time',
+    duration: 10,
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 58, y: 0 }],
+    movers: [
+      // A ferry across the first pit.
+      { block: { x: 0, y: -0.3, w: 3, h: 0.3 }, track: [{ t: 1, x: 8.5, y: 0 }, { t: 7, x: 18, y: 0 }] },
+      // A gate that opens late.
+      { block: { x: 0, y: 0, w: 0.6, h: 3 }, track: [{ t: 5, x: 27, y: 0 }, { t: 6, x: 27, y: 3.6 }] },
+      // A bridge that falls early.
+      { block: { x: 0, y: -0.4, w: 6, h: 0.4 }, track: [{ t: 3, x: 33, y: 0 }, { t: 4, x: 33, y: -14 }] },
+      // A rock that lands on the path.
+      { block: { x: 0, y: 0, w: 1.4, h: 1.6 }, track: [{ t: 2, x: 45, y: 8 }, { t: 2.6, x: 45, y: 0 }] },
+      // A step that rises into the last gap very late.
+      { block: { x: 0, y: -0.4, w: 3, h: 0.4 }, track: [{ t: 8, x: 50, y: -12 }, { t: 9, x: 50, y: 0 }] },
+    ],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 13.5, h: 1 },
+      { x: 21, y: -1, w: 12, h: 1 },
+      { x: 39, y: -1, w: 11, h: 1 },
+      { x: 53, y: -1, w: 8, h: 1 },
+      { x: 61, y: -1, w: 1, h: 6 },
+    ],
+  },
+  {
+    // Losing Midge off the screen beside a cliff leaves a stone step there
+    // for the next attempt.
+    name: 'Sisyphus',
+    chapter: 'Sisyphus',
+    quote: { text: 'One must imagine Sisyphus happy.', by: 'Camus, The Myth of Sisyphus' },
+    hint: 'When an attempt ends, Midge’s remains stay behind as stone. Walk her to the foot of a cliff and pan her off the screen to leave a step.',
+    rule: 'recurrence',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 27, y: 4 }],
+    blocks: [
+      { x: -7, y: -1, w: 1, h: 7 },
+      { x: -6, y: -1, w: 8, h: 1 },
+      { x: 2, y: -1, w: 5, h: 1, rise: 0.4 },
+      { x: 7, y: -1, w: 5, h: 1.4, rise: 0.4 },
+      { x: 12, y: -1, w: 6, h: 3.4 },
+      { x: 18, y: -1, w: 12, h: 5 },
+      { x: 30, y: -1, w: 1, h: 9 },
+    ],
+  },
+  {
+    name: 'Fission',
+    chapter: SELF,
+    quote: { text: 'Personal identity is not what matters.', by: 'Parfit, Reasons and Persons' },
+    hint: 'The pad makes a second Midge at the far arch. Both walk towards the middle of the screen. Get each to a flag of her own.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 46, y: 0 }, { x: 40.2, y: 3 }],
+    transporter: { pad: { x: 3, y: 0 }, receiver: { x: 9, y: 3 } },
+    blocks: [
+      { x: -7, y: -1, w: 1, h: 6 },
+      { x: -6, y: -1, w: 26, h: 1 },
+      { x: 23, y: -1, w: 7, h: 1 },
+      { x: 33, y: -1, w: 16, h: 1 },
+      { x: 49, y: -1, w: 1, h: 6 },
+      { x: -2.5, y: 2.7, w: 0.5, h: 1.5 },
+      { x: -2, y: 2.7, w: 20, h: 0.3 },
+      { x: 21, y: 2.7, w: 10, h: 0.3 },
+      { x: 34, y: 2.7, w: 7, h: 0.3 },
+      { x: 41, y: 2.7, w: 0.5, h: 2 },
+    ],
+  },
+  {
+    name: 'A borrowed centre',
+    chapter: SELF,
+    quote: { text: 'Desire is the very essence of man.', by: 'Spinoza, Ethics' },
+    hint: 'Touch a bell and Midge follows it, not the screen, while it rings. Ride each ferry’s bell across, and choose when to touch it.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 47, y: 6 }],
+    movers: [
+      {
+        block: { x: 0, y: -0.3, w: 3, h: 0.3 },
+        track: [{ t: 0, x: 8, y: 0 }, { t: 3, x: 8, y: 0 }, { t: 8, x: 21, y: 0 }, { t: 11, x: 21, y: 0 }, { t: 16, x: 8, y: 0 }],
+        period: 16,
+      },
+      {
+        block: { x: 0, y: -0.3, w: 3, h: 0.3 },
+        track: [{ t: 0, x: 30, y: 0 }, { t: 3, x: 30, y: 0 }, { t: 8, x: 36, y: 6 }, { t: 11, x: 36, y: 6 }, { t: 16, x: 30, y: 0 }],
+        period: 16,
+      },
+    ],
+    bells: [
+      { x: 1.5, y: 0.45, on: 0, ring: 6 },
+      { x: 1.5, y: 0.45, on: 1, ring: 6 },
+    ],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 13, h: 1 },
+      { x: 24, y: -1, w: 6, h: 1 },
+      { x: 39, y: 5, w: 11, h: 1 },
+      { x: 50, y: 5, w: 1, h: 5 },
+    ],
+  },
+  {
+    // Midge starts exactly between two bells. The wrong one in each room is
+    // beyond a pit.
+    name: 'Buridan’s ass',
+    chapter: SELF,
+    quote: {
+      text: 'A man, being just as hungry as thirsty, and placed in between food and drink, must necessarily remain where he is and starve.',
+      by: 'Aristotle, On the Heavens',
+    },
+    hint: 'Between two equal bells Midge can’t choose. Jolt the ground to tip her towards the right one; touching it silences both.',
+    rule: 'buridan',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: -2, y: -6 }],
+    bells: [
+      { x: -6, y: 0.45, group: 1 },
+      { x: 6, y: 0.45, group: 1 },
+      { x: 7, y: -2.55, group: 2 },
+      { x: 15.5, y: -2.55, group: 2 },
+    ],
+    blocks: [
+      { x: -7, y: -1, w: 2, h: 1 },
+      { x: -2, y: -1, w: 12, h: 1 },
+      { x: 4, y: -4, w: 8.5, h: 1 },
+      { x: 14.5, y: -4, w: 2, h: 1 },
+      { x: 16.5, y: -4, w: 1, h: 4 },
+      { x: -6, y: -7, w: 12, h: 1 },
+      { x: -7, y: -7, w: 1, h: 4 },
+    ],
+  },
+  {
+    name: 'Butterfly',
+    chapter: 'Zhuangzi’s butterfly',
+    quote: {
+      text: 'I do not know whether I was then a man dreaming I was a butterfly, or whether I am now a butterfly, dreaming I am a man.',
+      by: 'Zhuangzi',
+    },
+    hint: 'Morning. Walk Midge home.',
+    rule: 'waking',
+    outro: 'Is she still dreaming?',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 30, y: 0.2 }],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 10, h: 1 },
+      { x: 5, y: -1, w: 6, h: 1, rise: 0.5 },
+      { x: 11, y: -1, w: 6, h: 1.5, rise: -0.3 },
+      { x: 17, y: -1, w: 8, h: 1.2, rise: -0.4 },
+      { x: 25, y: -1, w: 10, h: 1.2 },
+      { x: 35, y: -1, w: 1, h: 6 },
     ],
   },
 ]

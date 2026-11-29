@@ -2,7 +2,6 @@ import RAPIER from '@dimforge/rapier2d-compat'
 import { clamp, dot, RIDE_HEIGHT, type Character } from './character'
 import type { Vec } from './level'
 import type { Limb } from './limbs'
-import type { World } from './world'
 
 // Decides what each limb's muscles aim for and how hard they pull, from the
 // character's state.
@@ -65,7 +64,7 @@ export class Pose {
   // 1 when facing right, -1 when facing left.
   facing = 1
 
-  private onFixedGround = false
+  private groundBody = -1
   private readonly physics: RAPIER.World
   private readonly character: Character
   private readonly gaits = new Map<Limb, Gait>()
@@ -76,18 +75,22 @@ export class Pose {
     this.character = character
   }
 
-  apply(dt: number, limbs: Limb[], world: World, gravity: Vec) {
-    const g = Math.hypot(gravity.x, gravity.y) || 1
-    const down = { x: gravity.x / g, y: gravity.y / g }
-    const fixed = !!this.character.ground && !this.character.ground.collider.parent()
-    if (fixed !== this.onFixedGround) this.clearGait()
-    this.onFixedGround = fixed
+  apply(dt: number, limbs: Limb[], gravity: Vec) {
+    const g = Math.hypot(gravity.x, gravity.y)
+    // Weightless, the character's own feet are its down.
+    const a = this.character.body.rotation()
+    const down = g > 0 ? { x: gravity.x / g, y: gravity.y / g } : { x: Math.sin(a), y: -Math.cos(a) }
+    // Planted feet are kept relative to whatever they stand on.
+    const body = this.character.ground?.collider.parent() ?? null
+    const handle = body ? body.handle : -1
+    if (handle !== this.groundBody) this.clearGait()
+    this.groundBody = handle
     const frame: Frame = {
       down,
       up: { x: -down.x, y: -down.y },
       right: { x: -down.y, y: down.x },
-      g,
-      offset: fixed ? { x: 0, y: 0 } : world.offset,
+      g: g || 1,
+      offset: body ? body.translation() : { x: 0, y: 0 },
     }
     this.updateFacing(frame)
 

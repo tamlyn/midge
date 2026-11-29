@@ -1,0 +1,37 @@
+import type { Game } from '../game'
+import type { View } from '../view'
+import type { Mechanic } from '.'
+
+// Seconds of the level's time per metre of vertical drag.
+export const TIME_PER_METRE = 0.6
+
+// The block universe: vertical drags move the level through time as
+// horizontal ones move it through space. Midge keeps her own time. This draws
+// where in time the level is, as a gauge down the right-hand edge.
+export class BlockUniverse implements Mechanic {
+  constructor(private readonly game: Game) {}
+
+  drawFront(ctx: CanvasRenderingContext2D, view: View) {
+    const h = view.halfExtents
+    const duration = this.game.level.duration ?? 10
+    const x = h.x - 0.45
+    const top = h.y - 0.8
+    const bottom = -h.y + 0.8
+    const at = bottom + ((top - bottom) * this.game.world.time) / duration
+    ctx.strokeStyle = 'rgba(255,241,221,0.5)'
+    ctx.lineWidth = 0.03
+    ctx.beginPath()
+    ctx.moveTo(x, bottom)
+    ctx.lineTo(x, top)
+    for (let s = 0; s <= duration; s++) {
+      const y = bottom + ((top - bottom) * s) / duration
+      ctx.moveTo(x - 0.08, y)
+      ctx.lineTo(x + 0.08, y)
+    }
+    ctx.stroke()
+    ctx.fillStyle = '#f0c040'
+    ctx.beginPath()
+    ctx.arc(x, at, 0.14, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
