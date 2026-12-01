@@ -96,6 +96,10 @@ export interface Cloud {
 // Ideas that aren't implied by a level's other data.
 export type Rule = 'cave' | 'flee' | 'freefall' | 'memory' | 'expectation' | 'dark' | 'time' | 'recurrence' | 'waking'
 
+// A control a level can ignore, to rule out a way round its idea. Ignoring
+// vertical pans, flicks and tilts together rules out jumping.
+export type Control = 'verticalPan' | 'flick' | 'tilt'
+
 export type Sky = 'day' | 'dusk' | 'night' | 'storm' | 'dawn' | 'cosmos' | 'lift'
 
 export interface Level {
@@ -105,6 +109,7 @@ export interface Level {
   quote?: { text: string; by: string }
   hint: string
   rule?: Rule
+  ignores?: Control[]
   sky?: Sky
   spawn: Vec
   // Every Midge must stand by a flag of her own.

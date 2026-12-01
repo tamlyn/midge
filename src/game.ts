@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier2d-compat'
 import { Character, RIDE_HEIGHT, upFrom } from './character'
 import { Idle } from './idle'
-import type { Level, Vec } from './level'
+import type { Control, Level, Vec } from './level'
 import { Limbs } from './limbs'
 import { createMechanics, type Mechanic } from './mechanics'
 import { params } from './params'
@@ -21,6 +21,11 @@ const COUNTDOWN_FROM = 9
 const COUNT_TIME = 0.12
 // Cap on the flick push, in m/s², so a stumble with the phone can't launch it.
 const MAX_FLICK_ACCEL = 150
+// Without vertical pans the view follows Midge up and down instead, closing
+// this fraction of the gap per second. Only while she stands, so it can't
+// move ground into her mid-air.
+const FOLLOW_RATE = 2
+
 // Seconds before the level restarts, by how Midge stopped. Sitting down needs
 // longer to read as a choice rather than a fall.
 const FAIL_TIME: Record<Setback, number> = { hurt: 0.9, sulk: 1.6 }
@@ -111,16 +116,18 @@ export class Game {
   // A drag, offered to the level's mechanics before the world gets the rest.
   pan(delta: Vec) {
     if (this.status !== 'playing') return
-    this.world.pan(this.mechanics.reduce((d, m) => m.pan?.(d) ?? d, delta))
+    const allowed = this.ignores('verticalPan') ? { x: delta.x, y: 0 } : delta
+    this.world.pan(this.mechanics.reduce((d, m) => m.pan?.(d) ?? d, allowed))
   }
 
   step(dt: number, halfExtents: Vec, down: Vec, phoneAcceleration: Vec) {
     this.halfExtents = halfExtents
     this.elapsed += dt
     this.statusTime += dt
-    const phoneDown = rotate(down, this.twist)
-    const inertial = inertialAcceleration(phoneAcceleration)
+    const phoneDown = rotate(this.ignores('tilt') ? { x: 0, y: -1 } : down, this.twist)
+    const inertial = this.ignores('flick') ? { x: 0, y: 0 } : inertialAcceleration(phoneAcceleration)
     this.pan(this.world.glideStep(dt))
+    this.follow(dt)
     this.world.step(dt)
 
     for (const m of this.midges) {
@@ -136,6 +143,7 @@ export class Game {
     // does to it, so panning only moves the view.
     const levelFrame = this.sharesLevelFrame
     const air = levelFrame ? this.world.body.linvel() : { x: 0, y: 0 }
+    const jump = levelFrame ? this.world.acceleration : { x: 0, y: 0 }
     for (const m of this.midges) {
       const c = m.character
       m.gravity = this.gravityAt(c.position, phoneDown)
@@ -144,8 +152,7 @@ export class Game {
       c.update(dt, m.gravity)
       if (levelFrame) {
         const v = c.body.linvel()
-        const a = this.world.acceleration
-        c.body.setLinvel({ x: v.x + a.x, y: v.y + a.y }, true)
+        c.body.setLinvel({ x: v.x + jump.x, y: v.y + jump.y }, true)
       }
       c.push(dt, m.gravity)
       c.push(dt, inertial)
@@ -161,13 +168,25 @@ export class Game {
       const ground = m.character.ground
       if (ground && m.character.state === 'standing' && ground.collider.parent() === this.world.body)
         m.foothold = this.world.toLevel(ground.point)
-      const limbAccel = { x: m.gravity.x + inertial.x, y: m.gravity.y + inertial.y }
+      // Her limbs share the level's frame too, or a pan would leave them
+      // swinging behind her.
+      const limbAccel = { x: m.gravity.x + inertial.x + jump.x / dt, y: m.gravity.y + inertial.y + jump.y / dt }
       m.limbs.update(dt, m.character, this.world, limbAccel, m.gravity)
     }
     for (const mechanic of this.mechanics) mechanic.after?.(dt)
 
     if (this.status === 'playing') this.checkRules(dt)
     else if (this.status === 'failing' && this.statusTime > FAIL_TIME[this.setback]) this.status = 'lost'
+  }
+
+  private follow(dt: number) {
+    const c = this.midge.character
+    if (!this.ignores('verticalPan') || this.status !== 'playing' || c.state !== 'standing') return
+    this.world.pan({ x: 0, y: -c.position.y * FOLLOW_RATE * dt })
+  }
+
+  private ignores(control: Control): boolean {
+    return this.level.ignores?.includes(control) ?? false
   }
 
   // Down is the phone's, unless the level has its own idea at this point.

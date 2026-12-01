@@ -65,10 +65,12 @@ export const levels: Level[] = [
     ],
   },
   {
+    // Without vertical pans, a throw is the only way up.
     name: 'Up you go',
     chapter: GALILEO,
+    ignores: ['verticalPan'],
     tune: tunes.upYouGo,
-    hint: 'Flick the phone upwards (or press space) to throw Midge onto the ledges.',
+    hint: 'Here you can only drag sideways. Flick the phone upwards (or press space) to throw Midge onto the ledges.',
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 29, y: 1 }],
     blocks: [
@@ -385,7 +387,7 @@ export const levels: Level[] = [
       { x: 14, y: 3.8, facing: -100, sweep: 40, period: 5, range: 9, spread: 12 },
       { x: 27, y: 3.4, facing: -90, sweep: 0, period: 1, range: 6, spread: 26 },
       { x: 37, y: 3.8, facing: -90, sweep: 55, period: 3.5, range: 8, spread: 10 },
-      { x: 56, y: 4, facing: -90, sweep: 45, period: 4, range: 7, spread: 8 },
+      { x: 50, y: 4, facing: -90, sweep: 45, period: 4, range: 7, spread: 8 },
     ],
     blocks: [
       { x: -6, y: -1, w: 1, h: 6 },
@@ -448,8 +450,9 @@ export const levels: Level[] = [
     chapter: TIME,
     tune: tunes.expectation,
     quote: { text: 'A present of things future: expectation.', by: 'Augustine, Confessions' },
-    hint: 'Walk Midge off the end of amber stone and she expects the ground to go on. The faster she walks, the further it reaches.',
+    hint: 'Walk Midge off the end of amber stone and she expects the ground to go on. The faster she walks, the further it reaches. No jumping here.',
     rule: 'expectation',
+    ignores: ['verticalPan', 'flick', 'tilt'],
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 56, y: -2 }],
     blocks: [
@@ -510,8 +513,9 @@ export const levels: Level[] = [
     chapter: 'Sisyphus',
     tune: tunes.sisyphus,
     quote: { text: 'One must imagine Sisyphus happy.', by: 'Camus, The Myth of Sisyphus' },
-    hint: 'When an attempt ends, Midge’s remains stay behind as stone. Walk her to the foot of a cliff and pan her off the screen to leave a step.',
+    hint: 'When an attempt ends, Midge’s remains stay behind as stone. Walk her to the foot of a cliff and pan her off the screen to leave a step. No jumping here.',
     rule: 'recurrence',
+    ignores: ['verticalPan', 'flick', 'tilt'],
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 27, y: 4 }],
     blocks: [
