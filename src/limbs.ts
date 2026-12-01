@@ -1,8 +1,8 @@
 import RAPIER from '@dimforge/rapier2d-compat'
-import type { Character } from './character'
+import { wrapAngle, type Character } from './character'
 import type { Block, Disc, Vec } from './level'
 import { Pose } from './pose'
-import { dot } from './vec'
+import { clamp, dot } from './vec'
 import type { Solid, World } from './world'
 
 // Arms and legs are visual only: chains of points simulated here, separate from
@@ -19,6 +19,14 @@ const FRICTION = 20
 // Muscle spring and damping at full strength, as accelerations.
 const MUSCLE_STIFFNESS = 600
 const MUSCLE_DAMPING = 25
+// How far a leg can swing at the hip, from straight down the body, backwards
+// and forwards; and how far the knee bends back. Without these a limp leg
+// dangles straight down whichever way up the body is.
+const HIP_RANGE: [number, number] = [-0.5, 2.1]
+const KNEE_RANGE: [number, number] = [-2.6, 0.05]
+// Fraction of a joint's overreach undone per iteration, so a turn of the body
+// eases the legs round instead of snapping them.
+const JOINT_STIFFNESS = 0.1
 
 // Where a hand or foot pressed against the level, in its body's coordinates.
 export interface Touch {
@@ -109,11 +117,18 @@ export class Limbs {
     }
     this.pose.apply(dt, this.limbs, gravity)
     this.touches = []
-    for (const limb of this.limbs) stepLimb(limb, dt, world, accel, this.touches)
+    const torso = { angle: character.body.rotation(), facing: this.pose.facing }
+    for (const limb of this.limbs) stepLimb(limb, dt, world, accel, torso, this.touches)
   }
 }
 
-function stepLimb(limb: Limb, dt: number, world: World, accel: Vec, touches: Touch[]) {
+// The torso's angle, and which way it faces, for the limits on the legs.
+interface Torso {
+  angle: number
+  facing: number
+}
+
+function stepLimb(limb: Limb, dt: number, world: World, accel: Vec, torso: Torso, touches: Touch[]) {
   const [root, joint, end] = limb.points
   if (limb.placed) {
     joint.prev = joint.pos
@@ -145,6 +160,7 @@ function stepLimb(limb: Limb, dt: number, world: World, accel: Vec, touches: Tou
   for (let i = 0; i < ITERATIONS; i++) {
     satisfyLength(root, joint, limb.lengths[0], 0, 1)
     satisfyLength(joint, end, limb.lengths[1], 0.5, 0.5)
+    if (limb.kind === 'leg') limitLeg(limb, torso)
     collide(joint, world, dt, touches)
     collide(end, world, dt, touches)
   }
@@ -158,6 +174,34 @@ function satisfyLength(a: Point, b: Point, length: number, aWeight: number, bWei
   const diff = (d - length) / d
   a.pos = { x: a.pos.x + dx * diff * aWeight, y: a.pos.y + dy * diff * aWeight }
   b.pos = { x: b.pos.x - dx * diff * bWeight, y: b.pos.y - dy * diff * bWeight }
+}
+
+// Eases the knee back within the hip's range and the foot within the knee's,
+// measured with positive angles forwards.
+function limitLeg(limb: Limb, torso: Torso) {
+  const [root, knee, foot] = limb.points
+  const down = torso.angle - Math.PI / 2
+  const hip = clamp(wrapAngle(angleOf(root.pos, knee.pos) - down) * torso.facing, ...HIP_RANGE)
+  const kneeTo = along(root.pos, down + hip * torso.facing, limb.lengths[0])
+  const shift = { x: (kneeTo.x - knee.pos.x) * JOINT_STIFFNESS, y: (kneeTo.y - knee.pos.y) * JOINT_STIFFNESS }
+  knee.pos = { x: knee.pos.x + shift.x, y: knee.pos.y + shift.y }
+  foot.pos = { x: foot.pos.x + shift.x, y: foot.pos.y + shift.y }
+
+  const thigh = angleOf(root.pos, knee.pos)
+  const bend = clamp(wrapAngle(angleOf(knee.pos, foot.pos) - thigh) * torso.facing, ...KNEE_RANGE)
+  const footTo = along(knee.pos, thigh + bend * torso.facing, limb.lengths[1])
+  foot.pos = {
+    x: foot.pos.x + (footTo.x - foot.pos.x) * JOINT_STIFFNESS,
+    y: foot.pos.y + (footTo.y - foot.pos.y) * JOINT_STIFFNESS,
+  }
+}
+
+function angleOf(from: Vec, to: Vec): number {
+  return Math.atan2(to.y - from.y, to.x - from.x)
+}
+
+function along(from: Vec, angle: number, length: number): Vec {
+  return { x: from.x + Math.cos(angle) * length, y: from.y + Math.sin(angle) * length }
 }
 
 // Pushes a point out of any level solid, with friction against the solid's

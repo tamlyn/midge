@@ -17,6 +17,14 @@ const FLAIL_STRENGTH = 0.04
 const REACH_STRENGTH = 0.35
 const FALLING_ARMS_STRENGTH = 0.15
 const SCRAMBLE_STRENGTH = 0.6
+const BRACE_STRENGTH = 0.35
+// How far out from the shoulder a bracing hand reaches for the ground.
+const BRACE_REACH = 0.3
+// Getting up, the feet come in this close to the hips.
+const TUCK = 0.4
+// Spinning or skidding faster than these after a knockdown, she's still falling.
+const TUMBLE_SPIN = 2
+const TUMBLE_SPEED = 1
 
 const STEP_HEIGHT = 0.12
 const MIN_SWING_TIME = 0.12
@@ -39,9 +47,9 @@ const ARM_BALANCE_GAIN = 2.5
 const ARM_SPIN_GAIN = 0.15
 const FALL_SPEED_FOR_ARMS_UP = 3
 const LANDING_SPEED_FOR_REACH = 1
-// Leaning further than this the character is toppling, so its feet leave the
-// ground rather than pinning the legs while the body falls.
-const TOPPLE_TILT = 0.7
+// Leaning further than this she may be going over, so her hands go out
+// towards the ground rather than windmilling.
+const BRACE_TILT = 1
 
 interface Swing {
   from: Vec
@@ -103,7 +111,6 @@ export class Pose {
 
     const legs = limbs.filter((l) => l.kind === 'leg')
     const arms = limbs.filter((l) => l.kind === 'arm')
-    const toppling = Math.abs(this.tilt(frame)) > TOPPLE_TILT
     switch (this.character.state) {
       case 'standing':
         if (this.character.sitting) {
@@ -111,13 +118,12 @@ export class Pose {
           for (const limb of limbs) this.sit(limb, frame)
           break
         }
-        if (toppling) {
-          this.clearGait()
-          for (const leg of legs) this.airborneLeg(leg, frame)
-        } else {
-          this.walk(dt, legs, frame)
+        // She keeps stepping however far she leans, to catch herself.
+        this.walk(dt, legs, frame)
+        for (const arm of arms) {
+          if (Math.abs(this.tilt(frame)) > BRACE_TILT) this.brace(arm, frame, BRACE_STRENGTH)
+          else this.swingArm(arm, legs, frame)
         }
-        for (const arm of arms) this.swingArm(arm, legs, frame)
         break
       case 'airborne':
         this.clearGait()
@@ -126,11 +132,17 @@ export class Pose {
         break
       case 'down':
         this.clearGait()
-        for (const limb of limbs) this.relax(limb)
+        for (const leg of legs) this.relax(leg)
+        // Hands go out to break the fall, unless she's limp.
+        for (const arm of arms) {
+          if (this.character.limp || !this.tumbling(frame)) this.relax(arm)
+          else this.brace(arm, frame, BRACE_STRENGTH)
+        }
         break
       case 'gettingUp':
         this.clearGait()
-        for (const limb of limbs) this.scramble(limb, frame)
+        for (const leg of legs) this.tuck(leg, frame)
+        for (const arm of arms) this.brace(arm, frame, SCRAMBLE_STRENGTH)
         break
     }
 
@@ -247,13 +259,16 @@ export class Pose {
     return scale(tangent, dot(relative, tangent) * dt)
   }
 
-  // Legs reach for the ground when it's coming up fast, otherwise flail.
+  // Legs stretch out from the hips, reaching for the ground when it's coming up
+  // fast, otherwise flailing. They line up with the body rather than gravity,
+  // so a tumbling character doesn't point its feet at the floor through itself.
   private airborneLeg(leg: Limb, frame: Frame) {
     leg.placed = false
     const root = leg.points[0].pos
     const reach = leg.lengths[0] + leg.lengths[1]
-    const foot = add(root, add(scale(frame.down, reach * 0.95), scale(frame.right, this.facing * 0.05)))
-    leg.targets = [solveKnee(leg, foot, scale(frame.right, this.facing)), foot]
+    const { down, forward } = this.body()
+    const foot = add(root, add(scale(down, reach * 0.95), scale(forward, 0.05)))
+    leg.targets = [solveKnee(leg, foot, forward), foot]
     const falling = dot(this.character.body.linvel(), frame.down) > LANDING_SPEED_FOR_REACH
     const groundNear = this.groundBelow(root, frame, 2) !== null
     this.desired.set(leg, falling && groundNear ? REACH_STRENGTH : FLAIL_STRENGTH)
@@ -300,18 +315,43 @@ export class Pose {
     this.desired.set(limb, limb.kind === 'leg' ? LEG_STRENGTH : ARM_STRENGTH)
   }
 
-  // Arms push against the ground and legs tuck under while getting up.
-  private scramble(limb: Limb, frame: Frame) {
-    limb.placed = false
-    const root = limb.points[0].pos
-    if (limb.kind === 'arm') {
-      const angle = limb.side === 'near' ? 0.5 : -0.5
-      this.pointArm(limb, root, rotate(frame.down, angle))
-    } else {
-      const foot = add(root, add(scale(frame.down, 0.35), scale(frame.right, this.facing * 0.12)))
-      limb.targets = [solveKnee(limb, foot, scale(frame.right, this.facing)), foot]
-    }
-    this.desired.set(limb, SCRAMBLE_STRENGTH)
+  // Hands reach for the ground on the side the head is going, to break a fall
+  // or push up from it. With nothing in reach they stretch out that way.
+  private brace(arm: Limb, frame: Frame, strength: number) {
+    arm.placed = false
+    const root = arm.points[0].pos
+    const reach = arm.lengths[0] + arm.lengths[1]
+    const side = Math.sign(dot(this.body().up, frame.right)) || this.facing
+    const out = scale(frame.right, side * (arm.side === 'near' ? BRACE_REACH : BRACE_REACH * 0.6))
+    const ground = this.groundBelow(add(root, out), frame, reach)
+    const hand = withinReach(root, ground ?? add(root, add(out, scale(frame.down, reach))), reach)
+    arm.targets = [solveKnee(arm, hand, scale(frame.right, -side)), hand]
+    this.desired.set(arm, strength)
+  }
+
+  // Feet pulled in under the hips, ready to stand, while getting up.
+  private tuck(leg: Limb, frame: Frame) {
+    leg.placed = false
+    const root = leg.points[0].pos
+    // Towards the centre of mass, which is what has to end up over the feet.
+    const centre = dot(sub(this.character.position, root), frame.right)
+    const under = add(root, scale(frame.right, centre * 0.5))
+    const foot = withinReach(root, this.groundBelow(under, frame) ?? add(under, scale(frame.down, TUCK)), TUCK)
+    leg.targets = [solveKnee(leg, foot, this.body().forward), foot]
+    this.desired.set(leg, SCRAMBLE_STRENGTH)
+  }
+
+  // Still tumbling or skidding after a knockdown, rather than lying still.
+  private tumbling(frame: Frame): boolean {
+    const spin = Math.abs(this.character.body.angvel())
+    return spin > TUMBLE_SPIN || Math.abs(this.relativeSpeed(frame)) > TUMBLE_SPEED
+  }
+
+  // The torso's own axes, with forward the way the character faces.
+  private body(): { up: Vec; down: Vec; forward: Vec } {
+    const a = this.character.body.rotation()
+    const up = { x: -Math.sin(a), y: Math.cos(a) }
+    return { up, down: scale(up, -1), forward: { x: Math.cos(a) * this.facing, y: Math.sin(a) * this.facing } }
   }
 
   private pointArm(arm: Limb, root: Vec, dir: Vec) {

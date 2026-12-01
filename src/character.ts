@@ -33,6 +33,9 @@ const RECOVERED_SPIN = 1.5
 const KNOCKDOWN_TILT = (70 * Math.PI) / 180
 const DOWN_DURATION = 0.8
 const GET_UP_DURATION = 0.6
+// Knocked down on the ground, her sprawling limbs drag and stop her rolling,
+// so she lands on her side rather than somersaulting onto her head.
+const DOWN_SPIN_DAMPING = 8
 // Steeper than this the legs can't stand on a surface at all; below it they
 // stand but slip once the slope beats the surface's friction.
 const MAX_WALKABLE_SLOPE = (60 * Math.PI) / 180
@@ -44,6 +47,12 @@ const UPRIGHT_STIFFNESS = 150
 const UPRIGHT_DAMPING = 17
 const UPRIGHT_MAX_ACCEL = 100
 const AIR_UPRIGHT_SCALE = 0.3
+// The feet push no harder than this fraction of what the upright muscles can
+// resist. When the ground lurches harder, she stumbles along with quick steps
+// instead of being dragged off her feet. Just under 1, the lean still builds up
+// enough to knock her over after a sharp, fast pan (about 8 m/s); at 0.8
+// panning never would.
+const STUMBLE_MARGIN = 0.9
 
 const RIDE_STIFFNESS = 350
 const RIDE_DAMPING = 25
@@ -123,11 +132,13 @@ export class Character {
     const up = upFrom(gravity)
     const strength = this.updateState(dt, up)
     this.ground = this.probeGround(up)
+    if (this.state === 'down' && this.ground)
+      this.body.setAngvel(this.body.angvel() * Math.exp(-DOWN_SPIN_DAMPING * dt), true)
     const support = this.ground ? this.applyRideSpring(dt, up, g, strength, this.ground) : 0
     this.applyUprightTorque(dt, up, support > 0 ? strength : strength * AIR_UPRIGHT_SCALE)
     const recovering = this.state === 'down' || this.state === 'gettingUp'
     this.slipping = false
-    if (this.ground && support > 0 && !recovering) this.walk(dt, up, gravity, this.ground, support)
+    if (this.ground && support > 0 && this.state !== 'down') this.walk(dt, up, gravity, this.ground, support)
     else this.stride = null
     if (!recovering) this.state = support > 0 ? 'standing' : 'airborne'
   }
@@ -223,14 +234,16 @@ export class Character {
   // Walks towards its goal, holding on with friction
   // against gravity's pull down the slope. The grip pushes at the feet, below
   // the centre of mass, so a lurch of the ground makes the body lean; how far
-  // below is the wobble setting.
+  // below is the wobble setting. Getting up, the feet only brace to stop her
+  // sliding away from where she fell.
   private walk(dt: number, up: Vec, gravity: Vec, ground: Ground, support: number) {
     const tangent = { x: ground.normal.y, y: -ground.normal.x }
     const pos = this.body.translation()
     const groundSpeed = dot(ground.velocity, tangent)
     const relative = dot(this.body.linvel(), tangent) - groundSpeed
+    const bracing = this.state === 'gettingUp'
     // Without a goal it stands still on the ground, wherever that goes.
-    const wanted = this.goal && !this.sitting
+    const wanted = this.goal && !this.sitting && !bracing
       ? clamp((this.flees ? 1 : -1) * SEEK_GAIN * dot(sub(pos, this.goal), tangent), -params.walkSpeed, params.walkSpeed)
       : groundSpeed
     const wantedRelative = clamp(wanted - groundSpeed, -params.walkSpeed, params.walkSpeed)
@@ -249,8 +262,10 @@ export class Character {
     const hold = clamp(-downhill * dt, -maxDeltaV, maxDeltaV)
     const m = this.body.mass()
     this.body.applyImpulse({ x: tangent.x * m * hold, y: tangent.y * m * hold }, true)
-    const push = m * (deltaV - hold)
-    const lever = RIDE_HEIGHT * params.wobble
+    // Bracing pushes through the centre of mass so it doesn't fight the get-up.
+    const lever = bracing ? 0 : RIDE_HEIGHT * params.wobble
+    const steady = (STUMBLE_MARGIN * UPRIGHT_MAX_ACCEL * this.body.effectiveAngularInertia() * dt) / (m * lever)
+    const push = m * clamp(deltaV - hold, -steady, steady)
     this.body.applyImpulseAtPoint(
       { x: tangent.x * push, y: tangent.y * push },
       { x: pos.x - up.x * lever, y: pos.y - up.y * lever },
