@@ -1,4 +1,6 @@
 import RAPIER from '@dimforge/rapier2d-compat'
+import { Score } from './audio/score'
+import { audio } from './audio/voices'
 import { Game } from './game'
 import { MotionInput } from './input/motion'
 import { PanInput } from './input/pan'
@@ -25,6 +27,8 @@ const pan = new PanInput(canvas)
 const motion = new MotionInput()
 createTuningPanel()
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+addEventListener('pointerdown', () => audio.resume())
+const score = new Score()
 
 // `?level=3` jumps straight to a level for testing.
 const requestedLevel = new URLSearchParams(location.search).get('level')
@@ -69,7 +73,8 @@ let lastTime = performance.now()
 let lastPanOffset = pan.offsetAt(lastTime)
 
 function frame(now: number) {
-  accumulator += Math.min((now - lastTime) / 1000, MAX_FRAME_TIME)
+  const frameTime = Math.min((now - lastTime) / 1000, MAX_FRAME_TIME)
+  accumulator += frameTime
   lastTime = now
 
   let stepTime = now - accumulator * 1000
@@ -87,6 +92,7 @@ function frame(now: number) {
     game.step(STEP, view.halfExtents, motion.gravityDirection, motion.phoneAcceleration)
     accumulator -= STEP
   }
+  score.update(game, frameTime)
   if (game.status === 'lost') restart()
 
   render(view, game, levelIndex, levels.length)

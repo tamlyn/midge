@@ -94,6 +94,10 @@ export class Limbs {
     return this.pose.facing
   }
 
+  get footfalls(): number {
+    return this.pose.footfalls
+  }
+
   // `accel` is what the limbs feel besides their muscles: gravity plus the
   // push from the phone moving.
   update(dt: number, character: Character, world: World, accel: Vec, gravity: Vec) {

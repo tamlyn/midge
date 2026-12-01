@@ -15,6 +15,7 @@ export const definitions = {
   walkSpeed: { label: 'Walk speed', value: 2.5, min: 0.5, max: 8 },
   flickStrength: { label: 'Flick strength', value: 5, min: 0, max: 20 },
   panGlide: { label: 'Glide after swipe', value: true },
+  music: { label: 'Music volume', value: 0.5, min: 0, max: 1 },
 } satisfies Record<string, Definition>
 
 export type Params = {

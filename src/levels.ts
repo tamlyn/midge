@@ -1,3 +1,4 @@
+import { tunes } from './audio/tunes'
 import type { Level } from './level'
 
 // Each level is a thought experiment. In most of them the main floor's top is
@@ -14,6 +15,7 @@ export const levels: Level[] = [
   {
     name: 'The cave',
     chapter: 'Plato’s cave',
+    tune: tunes.cave,
     quote: {
       text: 'To them, the truth would be literally nothing but the shadows of the images.',
       by: 'Plato, Republic',
@@ -44,6 +46,7 @@ export const levels: Level[] = [
   {
     name: 'Follow Midge',
     chapter: GALILEO,
+    tune: tunes.followMidge,
     quote: {
       text: 'Nor could you tell from any of them whether the ship was moving or standing still.',
       by: 'Galileo, Dialogue Concerning the Two Chief World Systems',
@@ -64,6 +67,7 @@ export const levels: Level[] = [
   {
     name: 'Up you go',
     chapter: GALILEO,
+    tune: tunes.upYouGo,
     hint: 'Flick the phone upwards (or press space) to throw Midge onto the ledges.',
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 29, y: 1 }],
@@ -82,6 +86,7 @@ export const levels: Level[] = [
     // far side under Midge.
     name: 'Mind the gap',
     chapter: GALILEO,
+    tune: tunes.mindTheGap,
     hint: 'Off an edge, Midge hangs in the screen’s air for a moment. Drag the far side under her.',
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 36, y: -2 }],
@@ -100,6 +105,7 @@ export const levels: Level[] = [
     // phone to level each slope out is the only way to walk on it.
     name: 'Slippery',
     chapter: GALILEO,
+    tune: tunes.slippery,
     hint: 'Midge can’t grip a slope of ice. Tilt the phone to level it out (← → on a keyboard).',
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 26, y: 0 }],
@@ -117,6 +123,7 @@ export const levels: Level[] = [
     // Turning the phone on its side makes the shaft's wall a floor.
     name: 'Shaft',
     chapter: GALILEO,
+    tune: tunes.shaft,
     hint: 'Turn the phone on its side so the shaft’s wall becomes the floor.',
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 22, y: 11 }],
@@ -135,6 +142,7 @@ export const levels: Level[] = [
     // to walk along it, then back again to drop onto the far side.
     name: 'Upside down',
     chapter: GALILEO,
+    tune: tunes.upsideDown,
     hint: 'Turn the phone upside down to walk on the ceiling, then back again to drop down.',
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 28, y: 0 }],
@@ -153,6 +161,7 @@ export const levels: Level[] = [
     // down but a soft landing.
     name: 'Thorns',
     chapter: GALILEO,
+    tune: tunes.thorns,
     quote: {
       text: 'Men are disturbed not by things, but by the views which they take of things.',
       by: 'Epictetus, Enchiridion',
@@ -177,6 +186,7 @@ export const levels: Level[] = [
     // get her airborne and pan the level away under her.
     name: 'The gadfly',
     chapter: GALILEO,
+    tune: tunes.gadfly,
     quote: { text: 'I am that gadfly which God has attached to the state.', by: 'Socrates, in Plato’s Apology' },
     hint: 'Gadflies chase Midge faster than she can walk. Get her into the air, then pan fast to leave them behind.',
     spawn: { x: 0, y: 0.9 },
@@ -202,6 +212,7 @@ export const levels: Level[] = [
     name: 'Her own weather',
     sky: 'storm',
     chapter: GALILEO,
+    tune: tunes.herOwnWeather,
     quote: { text: 'They change their sky, not their soul, who rush across the sea.', by: 'Horace, Epistles' },
     hint: 'The cloud keeps up with Midge however you pan. Keep a roof over her: soaked through, she sits down and won’t go on.',
     spawn: { x: 0, y: 0.9 },
@@ -227,6 +238,7 @@ export const levels: Level[] = [
   {
     name: 'Grand tour',
     chapter: GALILEO,
+    tune: tunes.grandTour,
     hint: 'Everything so far, in one go.',
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 47, y: 11 }],
@@ -247,6 +259,7 @@ export const levels: Level[] = [
     name: 'Eccentricity',
     sky: 'dusk',
     chapter: NATURE,
+    tune: tunes.eccentricity,
     quote: { text: 'Fire moves away from the centre, and earth towards it.', by: 'after Aristotle, On the Heavens' },
     hint: 'Here Midge is fire: she flees the middle of the screen. Nudge her right, then draw the flag into her path.',
     rule: 'flee',
@@ -266,6 +279,7 @@ export const levels: Level[] = [
     // fall sideways across a chasm.
     name: 'Lodestones',
     chapter: NATURE,
+    tune: tunes.lodestones,
     quote: { text: 'The magnet has a soul in it because it moves the iron.', by: 'Thales, as reported by Aristotle' },
     hint: 'Inside a lodestone recess, down is towards the lodestone. Walk her in, then pan to walk her along it.',
     spawn: { x: 0, y: 0.9 },
@@ -291,6 +305,7 @@ export const levels: Level[] = [
     name: 'Copernicus',
     sky: 'cosmos',
     chapter: NATURE,
+    tune: tunes.copernicus,
     quote: { text: 'In the middle of all sits the Sun enthroned.', by: 'Copernicus, On the Revolutions' },
     hint: 'Near a sun-stone, down points at its centre. Throw Midge (flick, or space) and bring the next stone under her.',
     spawn: { x: 0, y: 0.9 },
@@ -311,6 +326,7 @@ export const levels: Level[] = [
     name: 'Einstein’s lift',
     sky: 'lift',
     chapter: NATURE,
+    tune: tunes.einsteinsLift,
     quote: { text: 'If a person falls freely he will not feel his own weight.', by: 'Einstein' },
     hint: 'Weightless, Midge ignores panning, which only moves your view. Jolt the phone to push her off the walls (aim with ← →, push with space).',
     rule: 'freefall',
@@ -330,6 +346,7 @@ export const levels: Level[] = [
   {
     name: 'Esse est percipi',
     chapter: PERCEPTION,
+    tune: tunes.esseEstPercipi,
     quote: { text: 'Their esse is percipi.', by: 'Berkeley, Principles of Human Knowledge' },
     hint: 'Violet blocks are solid only while they’re wholly on screen. Keep bridges in view; look away from walls.',
     spawn: { x: 0, y: 0.9 },
@@ -359,6 +376,7 @@ export const levels: Level[] = [
   {
     name: 'The look',
     chapter: PERCEPTION,
+    tune: tunes.theLook,
     quote: { text: 'I am ashamed of myself as I appear to the Other.', by: 'Sartre, Being and Nothingness' },
     hint: 'While a watcher sees her, Midge goes limp. Wait for its gaze to pass, or carry her through on ice.',
     spawn: { x: 0, y: 0.9 },
@@ -386,6 +404,7 @@ export const levels: Level[] = [
     name: 'Molyneux',
     sky: 'night',
     chapter: PERCEPTION,
+    tune: tunes.molyneux,
     quote: { text: 'No man’s knowledge here can go beyond his experience.', by: 'Locke, An Essay Concerning Human Understanding' },
     hint: 'In the dark you see only what Midge touches. Feel for the edges; a throw lets her hands find the walls.',
     rule: 'dark',
@@ -410,6 +429,7 @@ export const levels: Level[] = [
   {
     name: 'Duration',
     chapter: TIME,
+    tune: tunes.duration,
     quote: { text: 'Duration is the continuous progress of the past which gnaws into the future.', by: 'Bergson, Creative Evolution' },
     hint: 'Rest Midge on mint stone. When its echo lights up, slide the next bank under her before it fades.',
     rule: 'memory',
@@ -426,6 +446,7 @@ export const levels: Level[] = [
   {
     name: 'Expectation',
     chapter: TIME,
+    tune: tunes.expectation,
     quote: { text: 'A present of things future: expectation.', by: 'Augustine, Confessions' },
     hint: 'Walk Midge off the end of amber stone and she expects the ground to go on. The faster she walks, the further it reaches.',
     rule: 'expectation',
@@ -451,6 +472,7 @@ export const levels: Level[] = [
     // past one before the clock is moved for the next.
     name: 'Block universe',
     chapter: TIME,
+    tune: tunes.blockUniverse,
     quote: {
       text: 'The distinction between past, present and future is only a stubbornly persistent illusion.',
       by: 'Einstein, letter to the Besso family',
@@ -486,6 +508,7 @@ export const levels: Level[] = [
     // for the next attempt.
     name: 'Sisyphus',
     chapter: 'Sisyphus',
+    tune: tunes.sisyphus,
     quote: { text: 'One must imagine Sisyphus happy.', by: 'Camus, The Myth of Sisyphus' },
     hint: 'When an attempt ends, Midge’s remains stay behind as stone. Walk her to the foot of a cliff and pan her off the screen to leave a step.',
     rule: 'recurrence',
@@ -504,6 +527,7 @@ export const levels: Level[] = [
   {
     name: 'Fission',
     chapter: SELF,
+    tune: tunes.fission,
     quote: { text: 'Personal identity is not what matters.', by: 'Parfit, Reasons and Persons' },
     hint: 'The pad makes a second Midge at the far arch. Both walk towards the middle of the screen. Get each to a flag of her own.',
     spawn: { x: 0, y: 0.9 },
@@ -525,6 +549,7 @@ export const levels: Level[] = [
   {
     name: 'A borrowed centre',
     chapter: SELF,
+    tune: tunes.borrowedCentre,
     quote: { text: 'Desire is the very essence of man.', by: 'Spinoza, Ethics' },
     hint: 'Touch a bell and Midge follows it, not the screen, while it rings. Ride each ferry’s bell across, and choose when to touch it.',
     spawn: { x: 0, y: 0.9 },
@@ -558,6 +583,7 @@ export const levels: Level[] = [
     // beyond a pit.
     name: 'Buridan’s ass',
     chapter: SELF,
+    tune: tunes.buridan,
     quote: {
       text: 'A man, being just as hungry as thirsty, and placed in between food and drink, must necessarily remain where he is and starve.',
       by: 'Aristotle, On the Heavens',
@@ -585,6 +611,7 @@ export const levels: Level[] = [
     name: 'Butterfly',
     sky: 'dawn',
     chapter: 'Zhuangzi’s butterfly',
+    tune: tunes.butterfly,
     quote: {
       text: 'I do not know whether I was then a man dreaming I was a butterfly, or whether I am now a butterfly, dreaming I am a man.',
       by: 'Zhuangzi',

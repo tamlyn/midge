@@ -68,6 +68,8 @@ interface Frame {
 export class Pose {
   // 1 when facing right, -1 when facing left.
   facing = 1
+  // Steps completed so far, for anything that keeps time with her walking.
+  footfalls = 0
 
   private groundBody = -1
   private readonly physics: RAPIER.World
@@ -176,6 +178,7 @@ export class Pose {
         if (gait.swing.t >= 1) {
           gait.planted = gait.swing.to
           gait.swing = null
+          this.footfalls++
         }
       }
       return gait

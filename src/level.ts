@@ -1,3 +1,5 @@
+import type { Tune } from './audio/tunes'
+
 export interface Vec {
   x: number
   y: number
@@ -99,6 +101,7 @@ export type Sky = 'day' | 'dusk' | 'night' | 'storm' | 'dawn' | 'cosmos' | 'lift
 export interface Level {
   name: string
   chapter: string
+  tune: Tune
   quote?: { text: string; by: string }
   hint: string
   rule?: Rule
