@@ -198,6 +198,7 @@ export const levels: Level[] = [
     // The cloud lives in the screen's frame, like Midge, so only roofs in the
     // level can keep the rain off her.
     name: 'Her own weather',
+    sky: 'storm',
     chapter: GALILEO,
     quote: { text: 'They change their sky, not their soul, who rush across the sea.', by: 'Horace, Epistles' },
     hint: 'The cloud keeps up with Midge however you pan. Keep a roof over her, or drag her out from under it.',
@@ -242,6 +243,7 @@ export const levels: Level[] = [
   },
   {
     name: 'Eccentricity',
+    sky: 'dusk',
     chapter: NATURE,
     quote: { text: 'Fire moves away from the centre, and earth towards it.', by: 'after Aristotle, On the Heavens' },
     hint: 'Here Midge is fire: she flees the middle of the screen. Nudge her right, then draw the flag into her path.',
@@ -285,6 +287,7 @@ export const levels: Level[] = [
     // Each sun-stone pulls Midge towards its centre within its field, so she
     // can walk all the way round one. Getting to the next takes a throw.
     name: 'Copernicus',
+    sky: 'cosmos',
     chapter: NATURE,
     quote: { text: 'In the middle of all sits the Sun enthroned.', by: 'Copernicus, On the Revolutions' },
     hint: 'Near a sun-stone, down points at its centre. Throw Midge (flick, or space) and bring the next stone under her.',
@@ -304,6 +307,7 @@ export const levels: Level[] = [
     // view. Only accelerating the phone can push her, and a push needs a
     // surface to push off.
     name: 'Einstein’s lift',
+    sky: 'lift',
     chapter: NATURE,
     quote: { text: 'If a person falls freely he will not feel his own weight.', by: 'Einstein' },
     hint: 'Weightless, Midge ignores panning, which only moves your view. Jolt the phone to push her off the walls (aim with ← →, push with space).',
@@ -378,6 +382,7 @@ export const levels: Level[] = [
   },
   {
     name: 'Molyneux',
+    sky: 'night',
     chapter: PERCEPTION,
     quote: { text: 'No man’s knowledge here can go beyond his experience.', by: 'Locke, An Essay Concerning Human Understanding' },
     hint: 'In the dark you see only what Midge touches. Feel for the edges; a throw lets her hands find the walls.',
@@ -556,7 +561,6 @@ export const levels: Level[] = [
       by: 'Aristotle, On the Heavens',
     },
     hint: 'Between two equal bells Midge can’t choose. Jolt the ground to tip her towards the right one; touching it silences both.',
-    rule: 'buridan',
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: -2, y: -6 }],
     bells: [
@@ -577,6 +581,7 @@ export const levels: Level[] = [
   },
   {
     name: 'Butterfly',
+    sky: 'dawn',
     chapter: 'Zhuangzi’s butterfly',
     quote: {
       text: 'I do not know whether I was then a man dreaming I was a butterfly, or whether I am now a butterfly, dreaming I am a man.',

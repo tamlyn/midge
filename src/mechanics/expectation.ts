@@ -3,6 +3,7 @@ import type { Game } from '../game'
 import type { Vec } from '../level'
 import type { Solid } from '../world'
 import type { Mechanic } from '.'
+import { drawCountdownBar } from './ledge'
 
 const LEDGE_SECONDS = 3
 // Midge expects the ground to go on for as far as she'd walk in this long.
@@ -61,7 +62,6 @@ export class Expectation implements Mechanic {
     if (!this.ledge) return
     const { from, length, remaining } = this.ledge
     const p = this.game.world.toScreen(from)
-    ctx.fillStyle = '#ffe2b0'
-    ctx.fillRect(p.x, p.y - 0.035, (length * remaining) / LEDGE_SECONDS, 0.035)
+    drawCountdownBar(ctx, p.x, p.y, length, remaining / LEDGE_SECONDS, '#ffe2b0')
   }
 }

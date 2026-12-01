@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier2d-compat'
 import { TORSO_RADIUS } from '../character'
 import type { Game, Midge } from '../game'
-import type { Cloud as CloudDef } from '../level'
+import type { Cloud } from '../level'
 import type { Mechanic } from '.'
 
 const COLUMNS = 16
@@ -14,7 +14,7 @@ const DRY_RATE = 0.25
 // Weather in Midge's frame: a cloud fixed to the screen drifts towards her and
 // rains. Panning can't take her out from under it; only the level's roofs can
 // come between them. Soaked through, she's washed away.
-export class Cloud implements Mechanic {
+export class Rain implements Mechanic {
   private x = 0
   private readonly soak = new Map<Midge, number>()
   // Where each column of rain stops, for drawing.
@@ -22,13 +22,13 @@ export class Cloud implements Mechanic {
 
   constructor(private readonly game: Game) {}
 
-  private get def(): CloudDef {
+  private get cloud(): Cloud {
     return this.game.level.cloud!
   }
 
   after(dt: number) {
     const { physics, midges, halfExtents } = this.game
-    const { y, width, speed } = this.def
+    const { y, width, speed } = this.cloud
     const target = this.game.midge.character.position.x
     this.x += Math.max(-speed * dt, Math.min(speed * dt, target - this.x))
     this.x = Math.max(-halfExtents.x, Math.min(halfExtents.x, this.x))
@@ -50,7 +50,7 @@ export class Cloud implements Mechanic {
   }
 
   drawFront(ctx: CanvasRenderingContext2D) {
-    const { y, width } = this.def
+    const { y, width } = this.cloud
     const t = this.game.elapsed
     ctx.strokeStyle = 'rgba(180,210,235,0.55)'
     ctx.lineWidth = 0.025

@@ -6,27 +6,30 @@ export interface Vec {
 // Friction decides how steep a tilt the character can stand on before its feet
 // slip: the slope's tangent at which they let go.
 export const SURFACES = {
-  ground: { friction: 1.25, colour: '#263c46', edge: '#d7c79e' },
-  memory: { friction: 1.25, colour: '#599e94', edge: '#b8ffe2' },
-  hope: { friction: 1.25, colour: '#b07a45', edge: '#ffd49a' },
-  expected: { friction: 1.25, colour: 'rgba(255,200,130,0.35)', edge: '#ffe2b0' },
+  ground: { friction: 1.25, color: '#263c46', edge: '#d7c79e' },
+  memory: { friction: 1.25, color: '#599e94', edge: '#b8ffe2' },
+  hope: { friction: 1.25, color: '#b07a45', edge: '#ffd49a' },
+  expected: { friction: 1.25, color: 'rgba(255,200,130,0.35)', edge: '#ffe2b0' },
   // What's left of Midge after an attempt that didn't make it.
-  remains: { friction: 1.25, colour: '#8d8a80', edge: '#cfc9b8' },
-  ice: { friction: 0.2, colour: '#a8d4e6', edge: '#dcffff' },
-  thorns: { friction: 1.25, colour: '#3a4a33', edge: '#9fb57a' },
+  remains: { friction: 1.25, color: '#8d8a80', edge: '#cfc9b8' },
+  ice: { friction: 0.2, color: '#a8d4e6', edge: '#dcffff' },
+  thorns: { friction: 1.25, color: '#3a4a33', edge: '#9fb57a' },
   // Solid only while fully on screen.
-  percept: { friction: 1.25, colour: '#7a6b9e', edge: '#e0d4ff' },
-  lodestone: { friction: 1.25, colour: '#4c3f5c', edge: '#c9a6e8' },
+  percept: { friction: 1.25, color: '#7a6b9e', edge: '#e0d4ff' },
+  lodestone: { friction: 1.25, color: '#4c3f5c', edge: '#c9a6e8' },
 }
 
 export type Surface = keyof typeof SURFACES
 
-// Axis-aligned block, positioned by its bottom-left corner.
-export interface Block {
+// Axis-aligned, positioned by its bottom-left corner.
+export interface Rect {
   x: number
   y: number
   w: number
   h: number
+}
+
+export interface Block extends Rect {
   // Difference in top height from the left edge to the right edge.
   rise?: number
   surface?: Surface
@@ -41,11 +44,7 @@ export interface Disc {
 }
 
 // A region with its own down, fixed to the level, e.g. a lodestone recess.
-export interface Zone {
-  x: number
-  y: number
-  w: number
-  h: number
+export interface Zone extends Rect {
   down: Vec
 }
 
@@ -92,17 +91,10 @@ export interface Cloud {
   speed: number
 }
 
-export type Rule =
-  | 'cave'
-  | 'flee'
-  | 'freefall'
-  | 'memory'
-  | 'expectation'
-  | 'dark'
-  | 'time'
-  | 'recurrence'
-  | 'buridan'
-  | 'waking'
+// Ideas that aren't implied by a level's other data.
+export type Rule = 'cave' | 'flee' | 'freefall' | 'memory' | 'expectation' | 'dark' | 'time' | 'recurrence' | 'waking'
+
+export type Sky = 'day' | 'dusk' | 'night' | 'storm' | 'dawn' | 'cosmos' | 'lift'
 
 export interface Level {
   name: string
@@ -110,6 +102,7 @@ export interface Level {
   quote?: { text: string; by: string }
   hint: string
   rule?: Rule
+  sky?: Sky
   spawn: Vec
   // Every Midge must stand by a flag of her own.
   flags: Vec[]

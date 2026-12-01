@@ -8,26 +8,28 @@ const TIP_LENGTH = 1.1
 const TIP_ANGLE = 0.4
 const SHOVE = 32
 const SHOVE_LENGTH = 0.2
-export const OUTRO_DELAY = 3.4
 
 // Zhuangzi's butterfly: Midge wakes, and isn't sure she has.
 export class Waking implements Mechanic {
+  // Long enough to see her stumble before the question appears.
+  readonly messageDelay = 3.4
+
   constructor(private readonly game: Game) {}
 
   before(dt: number) {
-    const g = this.game
-    if (g.status !== 'won') return
-    const t = g.statusTime - TIP_AT
-    g.twist = t > 0 && t < TIP_LENGTH ? TIP_ANGLE * Math.sin((Math.PI * t) / TIP_LENGTH) : 0
-    if (t > 0 && t < SHOVE_LENGTH) g.midge.character.push(dt, { x: SHOVE, y: 0 })
+    const game = this.game
+    if (game.status !== 'won') return
+    const t = game.statusTime - TIP_AT
+    game.twist = t > 0 && t < TIP_LENGTH ? TIP_ANGLE * Math.sin((Math.PI * t) / TIP_LENGTH) : 0
+    if (t > 0 && t < SHOVE_LENGTH) game.midge.character.push(dt, { x: SHOVE, y: 0 })
   }
 
   // The butterfly circles the flag, then flies off once Midge stumbles.
   drawFront(ctx: CanvasRenderingContext2D) {
-    const g = this.game
-    const f = g.world.toScreen(g.level.flags[0])
-    const t = g.elapsed
-    const away = g.status === 'won' ? Math.max(0, g.statusTime - TIP_AT) : 0
+    const game = this.game
+    const f = game.world.toScreen(game.level.flags[0])
+    const t = game.elapsed
+    const away = game.status === 'won' ? Math.max(0, game.statusTime - TIP_AT) : 0
     const x = f.x + Math.cos(t * 0.9) * 1.6 - away * 2.5
     const y = f.y + 2.2 + Math.sin(t * 1.7) * 0.5 + away * 1.8
     const flap = Math.abs(Math.sin(t * 14))

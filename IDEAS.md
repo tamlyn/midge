@@ -61,3 +61,27 @@ An idea that doesn't use one of these is a philosopher's name on a generic mecha
 - **Descartes's evil demon** as a late twist, where Midge realises the player is moving her world. It needs the dream frame decided first.
 - **Leibniz's anchor**, an item that ties Midge to the world's frame. Standing on the ground she already shares it, so the anchor would only matter in the air, where moving the world under her and throwing her across it already amount to the same thing. Einstein's lift uses the world frame where it means something.
 - **Pascal's two infinities** needs pinch zoom, which is out of scope.
+- **Plato's shadow room**, where only shadows are visible and moving the light changes their size.
+- **The spinning blade**, harmless if the player carries Midge round with it.
+- **The hawk** fixed to the screen. Her own weather covers the same idea with rain.
+
+## Known issues
+
+From a review against the earlier version of this file.
+
+**Not done**
+- Levels are still on the short side. None of the old ones got longer, and Buridan's ass (about 24 m) and Butterfly (about 30 m) are short too.
+- Mind the gap through Upside down, and Grand tour, have no quote.
+
+**Built without being asked for**
+- Butterfly commits to an ending before the dream frame, or whether the game wants a story at all, has been decided.
+- Getting hurt (thorns, gadflies, rain) restarts the level. The idea was that a hard landing knocks Midge down.
+- Thorns quotes Epictetus, who was meant for the premise of the whole game rather than a level.
+
+**Built, but looks wrong**
+- Expectation stretches the amber ledge by Midge's speed rather than using the capture point, where she expects to land. Its gaps are also the size of Mind the gap's, so dragging the far bank under her probably crosses them without any ledges.
+- On Thorns, carrying on with the drag while she's in the air may land her on safe ground past the beds.
+- On A borrowed centre, the ferry bell is optional: panning to keep the ferry centred keeps her on it.
+- Sisyphus leaves the stone where she last stood rather than where she was lost. The climb is short (30 m), and the 1.6 m cliffs may be throwable without any stones.
+- Buridan's second room rarely freezes her. Bells are compared by horizontal distance only, and she usually lands nearer the left bell.
+- On Block universe, a vertical fling glides time as it does space. Before, time stopped as soon as the drag ended.

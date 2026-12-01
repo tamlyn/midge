@@ -1,4 +1,5 @@
 import RAPIER from '@dimforge/rapier2d-compat'
+import type { Character } from '../character'
 import type { Game } from '../game'
 import type { Bell, Vec } from '../level'
 import type { Mechanic } from '.'
@@ -8,15 +9,16 @@ const TOUCH_REACH = 0.9
 const INDIFFERENCE = 0.12
 
 // A borrowed centre: while a bell rings, Midge walks towards it instead of the
-// screen centre. Under Buridan's rule, two equally distant bells freeze her.
+// screen centre. Between two equally distant ringing bells she can't choose,
+// as Buridan's ass couldn't, and stands still.
 export class Bells implements Mechanic {
   // Seconds each bell has left to ring.
   private readonly ringing: number[]
-  private readonly touching: boolean[]
+  private readonly touched: boolean[]
 
   constructor(private readonly game: Game) {
     this.ringing = this.bells.map((b) => (b.ring === undefined ? Infinity : 0))
-    this.touching = this.bells.map(() => false)
+    this.touched = this.bells.map(() => false)
   }
 
   private get bells(): Bell[] {
@@ -29,15 +31,14 @@ export class Bells implements Mechanic {
   }
 
   before(dt: number) {
-    const c = this.game.midge.character
-    const p = c.position
+    const characters = this.game.midges.map((m) => m.character)
     const at = this.bells.map((b) => this.position(b))
     this.bells.forEach((bell, i) => {
       this.ringing[i] = Math.max(0, this.ringing[i] - dt)
       // A bell rings as Midge reaches it, not for as long as she stays.
-      const touching = Math.hypot(at[i].x - p.x, at[i].y - p.y) < TOUCH_REACH
-      const reached = touching && !this.touching[i]
-      this.touching[i] = touching
+      const touched = characters.some(({ position: p }) => Math.hypot(at[i].x - p.x, at[i].y - p.y) < TOUCH_REACH)
+      const reached = touched && !this.touched[i]
+      this.touched[i] = touched
       if (!reached) return
       if (bell.ring !== undefined) {
         this.ringing[i] = bell.ring
@@ -48,22 +49,22 @@ export class Bells implements Mechanic {
         })
       }
     })
+    for (const c of characters) this.listen(c, at)
+  }
 
+  private listen(c: Character, at: Vec[]) {
+    const p = c.position
     const heard = at
       .map((pos, i) => ({ pos, d: Math.abs(pos.x - p.x), i }))
-      .filter(({ pos, i }) => this.ringing[i] > 0 && this.audible(pos))
+      .filter(({ pos, i }) => this.ringing[i] > 0 && this.audible(c, pos))
       .sort((a, b) => a.d - b.d)
     if (heard.length === 0) return
-    if (heard.length > 1 && this.game.level.rule === 'buridan' && heard[1].d - heard[0].d < INDIFFERENCE * heard[1].d) {
-      c.goal = null
-      return
-    }
-    c.goal = heard[0].pos
+    const torn = heard.length > 1 && heard[1].d - heard[0].d < INDIFFERENCE * heard[1].d
+    c.goal = torn ? null : heard[0].pos
   }
 
   // Bells can't be heard through the level.
-  private audible(bell: Vec): boolean {
-    const c = this.game.midge.character
+  private audible(c: Character, bell: Vec): boolean {
     const p = c.position
     const d = Math.hypot(bell.x - p.x, bell.y - p.y)
     if (d < TOUCH_REACH) return true

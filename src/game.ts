@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier2d-compat'
-import { Character, RIDE_HEIGHT } from './character'
+import { Character, RIDE_HEIGHT, upFrom } from './character'
 import { Idle } from './idle'
 import type { Level, Vec } from './level'
 import { Limbs } from './limbs'
@@ -51,11 +51,13 @@ export class Game {
   halfExtents: Vec = { x: 8, y: 4 }
   // Extra rotation of the phone's down, in radians, for scripted moments.
   twist = 0
+  readonly winsOnTouch: boolean
+  private readonly sharesLevelFrame: boolean
   private flagTime = 0
   private failed: Midge | null = null
 
   // `remains` are where earlier attempts at this level ended, in level
-  // coordinates, for rules that remember them.
+  // coordinates, for mechanics that remember them.
   constructor(level: Level, timestep: number, readonly remains: Vec[] = []) {
     this.level = level
     // Gravity is applied to each Midge separately, since it can differ
@@ -67,6 +69,8 @@ export class Game {
     this.world = new World(this.physics, level, { x: -level.spawn.x, y: -level.spawn.y })
     this.addMidge({ x: 0, y: 0 })
     this.mechanics = createMechanics(this)
+    this.sharesLevelFrame = this.mechanics.some((m) => m.sharesLevelFrame)
+    this.winsOnTouch = this.mechanics.some((m) => m.winsOnTouch)
   }
 
   get midge(): Midge {
@@ -95,33 +99,39 @@ export class Game {
     return foothold ? [...this.remains, foothold] : this.remains
   }
 
+  // A drag, offered to the level's mechanics before the world gets the rest.
+  pan(delta: Vec) {
+    if (this.status !== 'playing') return
+    this.world.pan(this.mechanics.reduce((d, m) => m.pan?.(d) ?? d, delta))
+  }
+
   step(dt: number, halfExtents: Vec, down: Vec, phoneAcceleration: Vec) {
     this.halfExtents = halfExtents
     this.elapsed += dt
     this.statusTime += dt
-    if (this.level.rule !== 'time') this.world.time = this.elapsed
     const phoneDown = rotate(down, this.twist)
     const inertial = inertialAcceleration(phoneAcceleration)
+    this.pan(this.world.glideStep(dt))
     this.world.step(dt)
 
     for (const m of this.midges) {
       m.character.goal = { x: 0, y: 0 }
-      m.character.flees = this.level.rule === 'flee'
+      m.character.flees = false
       m.character.limp = this.status === 'failing' && m === this.failed
     }
     for (const mechanic of this.mechanics) mechanic.before?.(dt)
 
-    const freefall = this.level.rule === 'freefall'
-    // In free fall Midge shares the world's frame: its air, and whatever the
-    // pan does to it, so panning only moves the view.
-    const air = freefall ? this.world.velocity : { x: 0, y: 0 }
+    // Sharing the level's frame, Midge has its air and feels whatever the pan
+    // does to it, so panning only moves the view.
+    const levelFrame = this.sharesLevelFrame
+    const air = levelFrame ? this.world.body.linvel() : { x: 0, y: 0 }
     for (const m of this.midges) {
       const c = m.character
       m.gravity = this.gravityAt(c.position, phoneDown)
       m.idle.update(dt, c.resting)
       c.lean = m.idle.lean
       c.update(dt, m.gravity)
-      if (freefall) {
+      if (levelFrame) {
         const v = c.body.linvel()
         const a = this.world.acceleration
         c.body.setLinvel({ x: v.x + a.x, y: v.y + a.y }, true)
@@ -130,9 +140,10 @@ export class Game {
       c.push(dt, inertial)
       const v = c.body.linvel()
       c.push(dt, airResistance({ x: v.x - air.x, y: v.y - air.y }))
-      // Weightless, a jolt that's capped on the way out but not on the way
-      // back would leave Midge drifting. Uncapped, she can only push off walls.
-      if (c.state === 'airborne' && !freefall) c.limitSpeed(params.topSpeed, air)
+      // The cap only exists to keep the screen's air from flinging her off
+      // screen. In the level's frame it would make a jolt, capped on the way
+      // out but not back, leave her drifting.
+      if (c.state === 'airborne' && !levelFrame) c.limitSpeed(params.topSpeed, air)
     }
     this.physics.step()
     for (const m of this.midges) {
@@ -148,37 +159,24 @@ export class Game {
     else if (this.status === 'failing' && this.statusTime > FAIL_TIME) this.status = 'lost'
   }
 
-  // Moves the level's time, within the level's duration.
-  scrub(seconds: number) {
-    this.world.time = Math.max(0, Math.min(this.level.duration ?? 10, this.world.time + seconds))
-  }
-
   // Down is the phone's, unless the level has its own idea at this point.
-  gravityAt(p: Vec, phoneDown: Vec): Vec {
-    const g = params.gravity
-    if (this.level.rule === 'freefall') return { x: 0, y: 0 }
+  private gravityAt(p: Vec, phoneDown: Vec): Vec {
     const at = this.world.toLevel(p)
-    for (const z of this.level.zones ?? []) {
-      if (at.x > z.x && at.x < z.x + z.w && at.y > z.y && at.y < z.y + z.h) return { x: z.down.x * g, y: z.down.y * g }
+    let down = phoneDown
+    for (const m of this.mechanics) {
+      const own = m.gravityAt?.(at)
+      if (own) {
+        down = own
+        break
+      }
     }
-    let nearest: { d: number; v: Vec } | null = null
-    for (const disc of this.level.discs ?? []) {
-      const v = { x: disc.x - at.x, y: disc.y - at.y }
-      const d = Math.hypot(v.x, v.y)
-      if (d < disc.field && d > 0 && (!nearest || d < nearest.d)) nearest = { d, v }
-    }
-    if (nearest) return { x: (nearest.v.x / nearest.d) * g, y: (nearest.v.y / nearest.d) * g }
-    return { x: phoneDown.x * g, y: phoneDown.y * g }
+    return { x: down.x * params.gravity, y: down.y * params.gravity }
   }
 
   // The number to show while a Midge is off-screen, or null when on-screen.
   countdown(midge: Midge): number | null {
     if (midge.offscreenTime === 0) return null
     return Math.max(0, COUNTDOWN_FROM - Math.floor(midge.offscreenTime / COUNT_TIME))
-  }
-
-  get winsOnTouch(): boolean {
-    return this.level.rule === 'flee' || this.level.rule === 'freefall'
   }
 
   private checkRules(dt: number) {
@@ -216,7 +214,7 @@ export class Game {
   atFlag(m: Midge, flag: number): boolean {
     const f = this.level.flags[flag]
     const p = this.world.toLevel(m.character.position)
-    const up = m.gravity.x === 0 && m.gravity.y === 0 ? { x: 0, y: 1 } : normalise({ x: -m.gravity.x, y: -m.gravity.y })
+    const up = upFrom(m.gravity)
     return Math.hypot(p.x - f.x - up.x * RIDE_HEIGHT, p.y - f.y - up.y * RIDE_HEIGHT) < FLAG_REACH
   }
 
@@ -225,16 +223,10 @@ export class Game {
   }
 }
 
-// Whether each Midge can be matched to a different flag it's at.
-function everyoneHasOwnFlag(reach: number[][], taken = new Set<number>(), i = 0): boolean {
-  if (i === reach.length) return true
-  return reach[i].some((f) => {
-    if (taken.has(f)) return false
-    taken.add(f)
-    const ok = everyoneHasOwnFlag(reach, taken, i + 1)
-    taken.delete(f)
-    return ok
-  })
+// Whether each Midge is at a flag, with enough different flags between them
+// for one each. That's exact for the one or two Midges a level can have.
+function everyoneHasOwnFlag(reach: number[][]): boolean {
+  return reach.every((flags) => flags.length > 0) && new Set(reach.flat()).size >= reach.length
 }
 
 // The world is fixed to the phone, so when the phone accelerates only the
@@ -269,9 +261,4 @@ export function rotate(v: Vec, angle: number): Vec {
   const c = Math.cos(angle)
   const s = Math.sin(angle)
   return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }
-}
-
-export function normalise(v: Vec): Vec {
-  const d = Math.hypot(v.x, v.y) || 1
-  return { x: v.x / d, y: v.y / d }
 }

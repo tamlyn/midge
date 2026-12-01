@@ -1,4 +1,4 @@
-import { dot } from '../character'
+import { dot, upFrom } from '../character'
 import type { Game, Midge } from '../game'
 import type { Mechanic } from '.'
 
@@ -23,8 +23,7 @@ export class Thorns implements Mechanic {
       const landed = onThorns && !this.wasOnThorns.get(m)
       this.wasOnThorns.set(m, onThorns)
       if (!onThorns || this.game.status !== 'playing') continue
-      const g = Math.hypot(m.gravity.x, m.gravity.y) || 1
-      const up = { x: -m.gravity.x / g, y: -m.gravity.y / g }
+      const up = upFrom(m.gravity)
       const v = c.body.linvel()
       const impact = -dot({ x: v.x - ground.velocity.x, y: v.y - ground.velocity.y }, up)
       const p = c.position

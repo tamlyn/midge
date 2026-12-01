@@ -10,7 +10,7 @@ export class View {
   readonly ctx: CanvasRenderingContext2D
   width = 0
   height = 0
-  pixelsPerMetre = 1
+  pixelsPerMeter = 1
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
@@ -25,18 +25,18 @@ export class View {
     this.height = window.innerHeight
     this.canvas.width = Math.round(this.width * dpr)
     this.canvas.height = Math.round(this.height * dpr)
-    this.pixelsPerMetre =
+    this.pixelsPerMeter =
       (Math.min(this.width, this.height) * CHARACTER_SCREEN_FRACTION) / CHARACTER_HEIGHT
   }
 
   // Screen pixel movement to physics metres (y up).
-  pixelsToMetres(d: Vec): Vec {
-    return { x: d.x / this.pixelsPerMetre, y: -d.y / this.pixelsPerMetre }
+  pixelsToMeters(d: Vec): Vec {
+    return { x: d.x / this.pixelsPerMeter, y: -d.y / this.pixelsPerMeter }
   }
 
   // Half the visible area in metres.
   get halfExtents(): Vec {
-    return { x: this.width / 2 / this.pixelsPerMetre, y: this.height / 2 / this.pixelsPerMetre }
+    return { x: this.width / 2 / this.pixelsPerMeter, y: this.height / 2 / this.pixelsPerMeter }
   }
 
   // Sets up a transform with the origin at the screen centre, metres, y up.
@@ -46,10 +46,10 @@ export class View {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
     ctx.setTransform(
-      dpr * this.pixelsPerMetre,
+      dpr * this.pixelsPerMeter,
       0,
       0,
-      -dpr * this.pixelsPerMetre,
+      -dpr * this.pixelsPerMeter,
       (dpr * this.width) / 2,
       (dpr * this.height) / 2,
     )

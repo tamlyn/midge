@@ -22,8 +22,10 @@ export class World {
   readonly level: Level
   readonly solids: Solid[] = []
   readonly movers: { mover: Mover; body: RAPIER.RigidBody }[] = []
-  // Time the movers' tracks are read at.
+  // Time the movers' tracks are read at. It flows with the attempt unless a
+  // level takes control of it.
   time = 0
+  timeFlows = true
   private readonly physics: RAPIER.World
   private readonly byCollider = new Map<number, Solid>()
   private target: Vec
@@ -82,17 +84,14 @@ export class World {
     return this.body.translation()
   }
 
-  get velocity(): Vec {
-    return this.body.linvel()
-  }
-
   // How much the world's velocity changed in the last step.
   get acceleration(): Vec {
     const v = this.body.linvel()
     return { x: v.x - this.previousVelocity.x, y: v.y - this.previousVelocity.y }
   }
 
-  // Converts a point in level coordinates to the screen, and back.
+  // Level data is in level coordinates; physics and drawing are in screen
+  // coordinates, where Midge lives.
   toScreen(p: Vec): Vec {
     const o = this.offset
     return { x: p.x + o.x, y: p.y + o.y }
@@ -103,7 +102,7 @@ export class World {
     return { x: p.x - o.x, y: p.y - o.y }
   }
 
-  // Where a mover currently sits relative to the level origin.
+  // Things hung from a mover are given relative to it, so this places them.
   moverOffset(index: number): Vec {
     const body = this.movers[index].body.translation()
     const o = this.offset
@@ -124,10 +123,21 @@ export class World {
     if (params.panGlide) this.glide = { ...velocity }
   }
 
+  // Where a solid is on screen, as its left, right, bottom and top.
+  screenBounds(solid: Solid): { x0: number; x1: number; y0: number; y1: number } {
+    const o = solid.body.translation()
+    if (solid.kind === 'disc') {
+      const { x, y, r } = solid.disc
+      return { x0: x + o.x - r, x1: x + o.x + r, y0: y + o.y - r, y1: y + o.y + r }
+    }
+    const b = solid.block
+    return { x0: b.x + o.x, x1: b.x + b.w + o.x, y0: b.y + o.y, y1: b.y + b.h + Math.max(0, b.rise ?? 0) + o.y }
+  }
+
   // Moved by velocity rather than teleporting so contacts see the motion and
   // push the character instead of tunnelling.
   step(dt: number) {
-    this.stepGlide(dt)
+    if (this.timeFlows) this.time += dt
     this.previousVelocity = { ...this.body.linvel() }
     const pos = this.body.translation()
     const v = capped({ x: (this.target.x - pos.x) / dt, y: (this.target.y - pos.y) / dt })
@@ -141,14 +151,15 @@ export class World {
     }
   }
 
-  private stepGlide(dt: number) {
-    if (this.glide.x === 0 && this.glide.y === 0) return
-    this.target.x += this.glide.x * dt
-    this.target.y += this.glide.y * dt
+  // How far the world should glide this step. The game passes it on as a pan,
+  // so a level can claim part of a glide just as it can part of a drag.
+  glideStep(dt: number): Vec {
+    const delta = { x: this.glide.x * dt, y: this.glide.y * dt }
     const decay = Math.exp(-GLIDE_DECAY * dt)
     this.glide.x *= decay
     this.glide.y *= decay
     if (Math.hypot(this.glide.x, this.glide.y) < GLIDE_STOP_SPEED) this.glide = { x: 0, y: 0 }
+    return delta
   }
 }
 

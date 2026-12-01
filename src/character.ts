@@ -115,7 +115,7 @@ export class Character {
       else if (this.state !== 'down' && this.state !== 'gettingUp') this.state = 'airborne'
       return
     }
-    const up = { x: -gravity.x / g, y: -gravity.y / g }
+    const up = upFrom(gravity)
     const strength = this.updateState(dt, up)
     this.ground = this.probeGround(up)
     const support = this.ground ? this.applyRideSpring(dt, up, g, strength, this.ground) : 0
@@ -262,6 +262,12 @@ export class Character {
     )
     this.body.applyTorqueImpulse(accel * this.body.effectiveAngularInertia() * dt, true)
   }
+}
+
+// Opposite to gravity, or the screen's up when weightless.
+export function upFrom(gravity: Vec): Vec {
+  const g = Math.hypot(gravity.x, gravity.y)
+  return g === 0 ? { x: 0, y: 1 } : { x: -gravity.x / g, y: -gravity.y / g }
 }
 
 export function wrapAngle(a: number): number {

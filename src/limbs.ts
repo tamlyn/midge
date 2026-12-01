@@ -179,8 +179,14 @@ function collide(p: Point, world: World, dt: number, touches: Touch[]) {
   }
 }
 
+// How far a point inside a solid must move, and in which direction, to get out.
+interface Exit {
+  d: number
+  n: Vec
+}
+
 // The shortest way out of a block, if the point is inside it.
-function blockExit(p: Vec, b: Block, o: Vec): { d: number; n: Vec } | null {
+function blockExit(p: Vec, b: Block, o: Vec): Exit | null {
   const x0 = b.x + o.x - POINT_RADIUS
   const x1 = b.x + b.w + o.x + POINT_RADIUS
   const y0 = b.y + o.y - POINT_RADIUS
@@ -198,7 +204,7 @@ function blockExit(p: Vec, b: Block, o: Vec): { d: number; n: Vec } | null {
   return exits.reduce((best, e) => (e.d < best.d ? e : best))
 }
 
-function discExit(p: Vec, disc: Disc, o: Vec): { d: number; n: Vec } | null {
+function discExit(p: Vec, disc: Disc, o: Vec): Exit | null {
   const dx = p.x - disc.x - o.x
   const dy = p.y - disc.y - o.y
   const r = Math.hypot(dx, dy)

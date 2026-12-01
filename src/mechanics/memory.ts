@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier2d-compat'
 import type { Game } from '../game'
 import type { Vec } from '../level'
 import type { Mechanic } from '.'
+import { drawCountdownBar } from './ledge'
 
 const MEMORY_SECONDS = 4
 const MEMORY_WIDTH = 2.6
@@ -50,7 +51,6 @@ export class Memory implements Mechanic {
     const left = point.x - MEMORY_WIDTH / 2
     ctx.fillStyle = 'rgba(155,245,218,0.22)'
     ctx.fillRect(left, point.y - 0.09, MEMORY_WIDTH, 0.09)
-    ctx.fillStyle = '#bcffdf'
-    ctx.fillRect(left, point.y - 0.035, (MEMORY_WIDTH * remaining) / MEMORY_SECONDS, 0.035)
+    drawCountdownBar(ctx, left, point.y, MEMORY_WIDTH, remaining / MEMORY_SECONDS, '#bcffdf')
   }
 }

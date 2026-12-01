@@ -65,9 +65,9 @@ export class Watchers implements Mechanic {
         points.push({ x: eye.x + dir.x * d, y: eye.y + dir.y * d })
       }
       const glow = ctx.createRadialGradient(eye.x, eye.y, 0, eye.x, eye.y, w.range)
-      const colour = this.seeing[i] ? '255,120,90' : '255,236,170'
-      glow.addColorStop(0, `rgba(${colour},0.45)`)
-      glow.addColorStop(1, `rgba(${colour},0)`)
+      const color = this.seeing[i] ? '255,120,90' : '255,236,170'
+      glow.addColorStop(0, `rgba(${color},0.45)`)
+      glow.addColorStop(1, `rgba(${color},0)`)
       ctx.fillStyle = glow
       ctx.beginPath()
       points.forEach((p, j) => (j ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))

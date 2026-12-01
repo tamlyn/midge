@@ -43,12 +43,12 @@ Pinch zoom, two-finger rotate, loose dynamic objects (crates), iOS, audio, art a
 ## Rules
 
 - **Lose:** character fully off-screen while a fast countdown from 9 to 0 (about 1.2 s) runs beside an arrow at the screen edge that points to it. Restart the room instantly.
-- **Win:** every Midge standing still by a flag of her own for half a second shows "Done" (falling past it or landing in a heap doesn't count); tap for the next level. Where Midge can't stand (fleeing, weightless), touching the flag is enough.
-- **Hurt:** some mechanics (thorns, gadflies, rain) hurt Midge; she lies limp for a moment and the level restarts. After the last level it starts again from the first. The current level is saved in localStorage.
+- **Win:** every Midge standing still by a flag of her own for half a second shows "Done" (falling past it or landing in a heap doesn't count); tap for the next level. Where Midge can't stand (fleeing, weightless), touching the flag is enough. After the last level it starts again from the first. The current level is saved in localStorage.
+- **Hurt:** some mechanics (thorns, gadflies, rain) hurt Midge; she lies limp for a moment and the level restarts.
 
 ## Levels
 
-Hand-written TypeScript data: axis-aligned blocks, round sun-stones, gravity zones, moving blocks on tracks, and one flag per Midge. Flags always stand on upright floors. Each level is a thought experiment introducing one idea (see `IDEAS.md`), grouped into chapters. A level's idea beyond the basic rules lives in its own mechanic module, which hooks in before and after each physics step and draws behind or in front of Midge. Gravity is applied to each Midge separately, so it can vary with where she is.
+Hand-written TypeScript data: axis-aligned blocks, round sun-stones, gravity zones, moving blocks on tracks, and one flag per Midge. Flags always stand on upright floors. Each level is a thought experiment introducing one idea (see `IDEAS.md`), grouped into chapters. A level's idea beyond the basic rules lives in its own mechanic module, which hooks in before and after each physics step, draws behind or in front of Midge, and can decide gravity, take part of a pan, or move Midge into the level's frame. Level data only chooses mechanics; nothing else checks which level it is. Gravity is applied to each Midge separately, so it can vary with where she is.
 
 ## Known risks
 
