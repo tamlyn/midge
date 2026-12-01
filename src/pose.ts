@@ -29,6 +29,10 @@ const STEP_OVERSHOOT = 0.1
 const STEP_REACH = 0.95
 // Feet under a standing character sit this far either side of the hips.
 const STANCE = 0.08
+// Sitting, the feet rest this far in front of the hips and the hands this far
+// behind the shoulders.
+const SIT_FOOT_REACH = 0.45
+const SIT_HAND_REACH = 0.15
 
 const ARM_SWING_GAIN = 1.5
 const ARM_BALANCE_GAIN = 2.5
@@ -100,6 +104,11 @@ export class Pose {
     const toppling = Math.abs(this.tilt(frame)) > TOPPLE_TILT
     switch (this.character.state) {
       case 'standing':
+        if (this.character.sitting) {
+          this.clearGait()
+          for (const limb of limbs) this.sit(limb, frame)
+          break
+        }
         if (toppling) {
           this.clearGait()
           for (const leg of legs) this.airborneLeg(leg, frame)
@@ -274,6 +283,18 @@ export class Pose {
   private relax(limb: Limb) {
     limb.placed = false
     this.desired.set(limb, 0)
+  }
+
+  // Legs stretched out in front, hands on the ground behind.
+  private sit(limb: Limb, frame: Frame) {
+    limb.placed = false
+    const root = limb.points[0].pos
+    const ground = this.groundBelow(root, frame) ?? add(root, scale(frame.down, 0.2))
+    const forward = this.facing * (limb.kind === 'leg' ? SIT_FOOT_REACH : -SIT_HAND_REACH)
+    const end = withinReach(root, add(ground, scale(frame.right, forward)), limb.lengths[0] + limb.lengths[1])
+    const bend = limb.kind === 'leg' ? frame.up : scale(frame.right, -this.facing)
+    limb.targets = [solveKnee(limb, end, bend), end]
+    this.desired.set(limb, limb.kind === 'leg' ? LEG_STRENGTH : ARM_STRENGTH)
   }
 
   // Arms push against the ground and legs tuck under while getting up.

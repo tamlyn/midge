@@ -11,6 +11,8 @@ export const CHARACTER_HEIGHT = 1.2
 export const TORSO_RADIUS = 0.25
 export const TORSO_HALF_HEIGHT = 0.125
 export const RIDE_HEIGHT = CHARACTER_HEIGHT - TORSO_RADIUS - TORSO_HALF_HEIGHT
+// Sitting, the torso rides just clear of the ground.
+const SIT_HEIGHT = TORSO_RADIUS + TORSO_HALF_HEIGHT + 0.08
 
 // The probe reaches this far below the ride height so the character stays
 // planted over small drops instead of hopping.
@@ -76,6 +78,8 @@ export class Character {
   flees = false
   // Held limp, as if knocked down, for as long as this is set.
   limp = false
+  // Sat down where she is, for as long as this is set.
+  sitting = false
 
   private readonly physics: RAPIER.World
   private downTime = 0
@@ -203,12 +207,13 @@ export class Character {
   // down can't steer.
   private applyRideSpring(dt: number, up: Vec, g: number, strength: number, ground: Ground): number {
     const pos = this.body.translation()
+    const rideHeight = this.sitting ? SIT_HEIGHT : RIDE_HEIGHT
     const height = dot(sub(pos, ground.point), up)
     const speed = dot(sub(this.body.linvel(), ground.velocity), up)
     const cos = dot(ground.normal, up)
     const accel = Math.max(
       0,
-      strength * cos * (g + RIDE_STIFFNESS * (RIDE_HEIGHT - height) - RIDE_DAMPING * speed),
+      strength * cos * (g + RIDE_STIFFNESS * (rideHeight - height) - RIDE_DAMPING * speed),
     )
     const impulse = this.body.mass() * accel * dt
     this.body.applyImpulse({ x: ground.normal.x * impulse, y: ground.normal.y * impulse }, true)
@@ -225,7 +230,7 @@ export class Character {
     const groundSpeed = dot(ground.velocity, tangent)
     const relative = dot(this.body.linvel(), tangent) - groundSpeed
     // Without a goal it stands still on the ground, wherever that goes.
-    const wanted = this.goal
+    const wanted = this.goal && !this.sitting
       ? clamp((this.flees ? 1 : -1) * SEEK_GAIN * dot(sub(pos, this.goal), tangent), -params.walkSpeed, params.walkSpeed)
       : groundSpeed
     const wantedRelative = clamp(wanted - groundSpeed, -params.walkSpeed, params.walkSpeed)

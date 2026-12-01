@@ -14,7 +14,7 @@ const DRY_RATE = 0.25
 
 // Weather in Midge's frame: a cloud fixed to the screen drifts towards her and
 // rains. Panning can't take her out from under it; only the level's roofs can
-// come between them. Soaked through, she's washed away.
+// come between them. Soaked through, she sits down and won't go on.
 export class Rain implements Mechanic {
   private x = 0
   private readonly soak = new Map<Midge, number>()
@@ -46,7 +46,7 @@ export class Rain implements Mechanic {
       const isWet = wet.has(m.character.collider.handle)
       const soak = clamp((this.soak.get(m) ?? 0) + (isWet ? SOAK_RATE : -DRY_RATE) * dt, 0, 1)
       this.soak.set(m, soak)
-      if (soak >= 1) this.game.fail(m)
+      if (soak >= 1) this.game.fail(m, 'sulk')
     }
   }
 

@@ -62,6 +62,22 @@ export const levels: Level[] = [
     ],
   },
   {
+    name: 'Up you go',
+    chapter: GALILEO,
+    hint: 'Flick the phone upwards (or press space) to throw Midge onto the ledges.',
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 29, y: 1 }],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 11, h: 1 },
+      { x: 6, y: -1, w: 5, h: 2 },
+      { x: 11, y: -1, w: 5, h: 3 },
+      { x: 19, y: -1, w: 12, h: 2 },
+      { x: 25, y: 1, w: 0.3, h: 1.2 },
+      { x: 31, y: -1, w: 1, h: 7 },
+    ],
+  },
+  {
     // Midge falls in mid-air relative to the screen, so the player drags the
     // far side under Midge.
     name: 'Mind the gap',
@@ -79,35 +95,21 @@ export const levels: Level[] = [
     ],
   },
   {
-    name: 'Up you go',
-    chapter: GALILEO,
-    hint: 'Flick the phone upwards (or press space) to throw Midge onto the ledges.',
-    spawn: { x: 0, y: 0.9 },
-    flags: [{ x: 29, y: 1 }],
-    blocks: [
-      { x: -6, y: -1, w: 1, h: 6 },
-      { x: -5, y: -1, w: 11, h: 1 },
-      { x: 6, y: -1, w: 5, h: 2 },
-      { x: 11, y: -1, w: 5, h: 3 },
-      { x: 19, y: -1, w: 12, h: 2 },
-      { x: 25, y: 1, w: 0.3, h: 1.2 },
-      { x: 31, y: -1, w: 1, h: 7 },
-    ],
-  },
-  {
-    // Ice lets go at a slight tilt, so the phone has to be held level.
+    // The ice slopes are steeper than ice can grip, so on a level phone Midge
+    // slides back down the first and off the end of the second. Tilting the
+    // phone to level each slope out is the only way to walk on it.
     name: 'Slippery',
     chapter: GALILEO,
-    hint: 'Ice lets go at the slightest tilt. Hold the phone level (← → on a keyboard).',
+    hint: 'Midge can’t grip a slope of ice. Tilt the phone to level it out (← → on a keyboard).',
     spawn: { x: 0, y: 0.9 },
-    flags: [{ x: 28, y: 0 }],
+    flags: [{ x: 26, y: 0 }],
     blocks: [
       { x: -6, y: -1, w: 1, h: 6 },
-      { x: -5, y: -1, w: 10, h: 1 },
-      { x: 5, y: -1, w: 6, h: 1, surface: 'ice' },
-      { x: 13, y: -1, w: 3, h: 1, surface: 'ice' },
-      { x: 18, y: -0.6, w: 3, h: 1, surface: 'ice' },
-      { x: 23, y: -1, w: 8, h: 1 },
+      { x: -5, y: -1, w: 9, h: 1 },
+      { x: 4, y: -1, w: 5, h: 1, rise: 1.5, surface: 'ice' },
+      { x: 9, y: -1, w: 3, h: 2.5 },
+      { x: 12, y: -1, w: 5, h: 2.5, rise: -1.5, surface: 'ice' },
+      { x: 19, y: -1, w: 12, h: 1 },
       { x: 31, y: -1, w: 1, h: 6 },
     ],
   },
@@ -146,7 +148,9 @@ export const levels: Level[] = [
   },
   {
     // A drop onto thorns is only safe if the bed is already falling away at
-    // nearly Midge's speed when she reaches it.
+    // nearly Midge's speed when she reaches it. Every floor below the start is
+    // thorns, and low roofs stop her being thrown over them, so there's no way
+    // down but a soft landing.
     name: 'Thorns',
     chapter: GALILEO,
     quote: {
@@ -155,19 +159,17 @@ export const levels: Level[] = [
     },
     hint: 'Thorns only hurt if Midge meets them fast. As she drops, drag them down with her, then ease off.',
     spawn: { x: 0, y: 0.9 },
-    flags: [{ x: 52, y: -6 }],
+    flags: [{ x: 42, y: -6 }],
     blocks: [
-      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -6, y: -1, w: 1, h: 4 },
       { x: -5, y: -1, w: 11, h: 1 },
-      { x: 6, y: -6, w: 7, h: 4, surface: 'thorns' },
-      { x: 13, y: -6, w: 5, h: 4 },
-      { x: 18, y: -9, w: 4, h: 5.8, surface: 'thorns' },
-      { x: 22, y: -9, w: 6, h: 7 },
-      { x: 28, y: -9, w: 4, h: 5.6, surface: 'thorns' },
-      { x: 32, y: -9, w: 4, h: 4.6, surface: 'thorns' },
-      { x: 36, y: -9, w: 4, h: 3.6, surface: 'thorns' },
-      { x: 40, y: -9, w: 16, h: 3 },
-      { x: 56, y: -9, w: 1, h: 7 },
+      { x: -6, y: 2, w: 28, h: 1 },
+      { x: 22, y: -1.2, w: 15, h: 4.2 },
+      { x: 6, y: -10, w: 16, h: 7, surface: 'thorns' },
+      { x: 22, y: -10, w: 7, h: 5.5, surface: 'thorns' },
+      { x: 29, y: -10, w: 7, h: 4, surface: 'thorns' },
+      { x: 36, y: -10, w: 10, h: 4 },
+      { x: 46, y: -10, w: 1, h: 10 },
     ],
   },
   {
@@ -201,7 +203,7 @@ export const levels: Level[] = [
     sky: 'storm',
     chapter: GALILEO,
     quote: { text: 'They change their sky, not their soul, who rush across the sea.', by: 'Horace, Epistles' },
-    hint: 'The cloud keeps up with Midge however you pan. Keep a roof over her, or drag her out from under it.',
+    hint: 'The cloud keeps up with Midge however you pan. Keep a roof over her: soaked through, she sits down and won’t go on.',
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 66, y: -0.6 }],
     cloud: { y: 3, width: 3.2, speed: 1 },

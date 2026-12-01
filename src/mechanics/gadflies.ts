@@ -15,6 +15,8 @@ const STING_DISTANCE = 0.45
 // she can't outwalk. In the air, though, she's in the screen's frame, so a
 // throw and a fast pan carry her further than it can follow.
 export class Gadflies implements Mechanic {
+  // A fly can catch her while she stands waiting by the flag.
+  readonly winsOnTouch = true
   private readonly flies: { home: Vec; at: Vec; chasing: boolean }[]
 
   constructor(private readonly game: Game) {

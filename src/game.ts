@@ -21,10 +21,14 @@ const COUNTDOWN_FROM = 9
 const COUNT_TIME = 0.12
 // Cap on the flick push, in m/s², so a stumble with the phone can't launch it.
 const MAX_FLICK_ACCEL = 150
-// Seconds Midge lies hurt before the level restarts.
-const FAIL_TIME = 0.9
+// Seconds before the level restarts, by how Midge stopped. Sitting down needs
+// longer to read as a choice rather than a fall.
+const FAIL_TIME: Record<Setback, number> = { hurt: 0.9, sulk: 1.6 }
 
 export type Status = 'playing' | 'failing' | 'won' | 'lost'
+
+// How an attempt ends: hurt, Midge falls limp; fed up, she sits down.
+export type Setback = 'hurt' | 'sulk'
 
 export interface Midge {
   character: Character
@@ -56,6 +60,7 @@ export class Game {
   private readonly sharesLevelFrame: boolean
   private flagTime = 0
   private failed: Midge | null = null
+  private setback: Setback = 'hurt'
 
   // `remains` are where earlier attempts at this level ended, in level
   // coordinates, for mechanics that remember them.
@@ -87,12 +92,13 @@ export class Game {
     return midge
   }
 
-  // Midge has been hurt; the level restarts shortly.
-  fail(midge: Midge) {
+  // Midge can't go on; the level restarts shortly.
+  fail(midge: Midge, setback: Setback = 'hurt') {
     if (this.status !== 'playing') return
     this.status = 'failing'
     this.statusTime = 0
     this.failed = midge
+    this.setback = setback
   }
 
   // Where earlier attempts ended, including this one if it was lost: the
@@ -120,7 +126,9 @@ export class Game {
     for (const m of this.midges) {
       m.character.goal = { x: 0, y: 0 }
       m.character.flees = false
-      m.character.limp = this.status === 'failing' && m === this.failed
+      const stopped = this.status === 'failing' && m === this.failed
+      m.character.limp = stopped && this.setback === 'hurt'
+      m.character.sitting = stopped && this.setback === 'sulk'
     }
     for (const mechanic of this.mechanics) mechanic.before?.(dt)
 
@@ -159,7 +167,7 @@ export class Game {
     for (const mechanic of this.mechanics) mechanic.after?.(dt)
 
     if (this.status === 'playing') this.checkRules(dt)
-    else if (this.status === 'failing' && this.statusTime > FAIL_TIME) this.status = 'lost'
+    else if (this.status === 'failing' && this.statusTime > FAIL_TIME[this.setback]) this.status = 'lost'
   }
 
   // Down is the phone's, unless the level has its own idea at this point.
