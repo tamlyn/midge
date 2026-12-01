@@ -3,7 +3,7 @@ import type { Sky } from './level'
 import type { View } from './view'
 import type { World } from './world'
 
-interface Palette {
+interface SkyPalette {
   top: string
   middle: string
   bottom: string
@@ -11,7 +11,7 @@ interface Palette {
   ridges: [string, string, string]
 }
 
-const SKIES: Record<Exclude<Sky, 'lift'>, Palette> = {
+const SKIES: Record<Exclude<Sky, 'lift'>, SkyPalette> = {
   day: { top: '#182c40', middle: '#789e9c', bottom: '#cbb599', sun: '#f3d5ae', ridges: ['#779493', '#50787a', '#33575e'] },
   dusk: { top: '#392c49', middle: '#c47b6a', bottom: '#cbb599', sun: '#ffd4a3', ridges: ['#99717b', '#725668', '#43394f'] },
   night: { top: '#070b14', middle: '#1b2a3d', bottom: '#40506a', sun: '#dfe6f0', ridges: ['#2b3a4f', '#1f2c3d', '#141e2b'] },
@@ -30,7 +30,7 @@ export function drawScenery(view: View, game: Game) {
 
 // Distant ridges shift by different fractions of the pan. All scenery is
 // sampled in metres so resizing the canvas preserves the landscape.
-function drawLandscape(view: View, world: World, sky: Palette) {
+function drawLandscape(view: View, world: World, sky: SkyPalette) {
   const { ctx, halfExtents: h } = view
   const o = world.offset
   const gradient = ctx.createLinearGradient(0, h.y, 0, -h.y)

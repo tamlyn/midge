@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier2d-compat'
 import type { Vec } from './level'
 import { params } from './params'
+import { clamp, dot, sub } from './vec'
 
 // The physics body is only the torso. It floats at RIDE_HEIGHT above the
 // ground on a spring, with legs drawn in the gap. This climbs steps (the probe
@@ -274,14 +275,3 @@ export function wrapAngle(a: number): number {
   return Math.atan2(Math.sin(a), Math.cos(a))
 }
 
-export function clamp(v: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, v))
-}
-
-export function dot(a: Vec, b: Vec): number {
-  return a.x * b.x + a.y * b.y
-}
-
-export function sub(a: Vec, b: Vec): Vec {
-  return { x: a.x - b.x, y: a.y - b.y }
-}

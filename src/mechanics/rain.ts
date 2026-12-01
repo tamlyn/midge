@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier2d-compat'
 import { TORSO_RADIUS } from '../character'
 import type { Game, Midge } from '../game'
 import type { Cloud } from '../level'
+import { clamp } from '../vec'
 import type { Mechanic } from '.'
 
 const COLUMNS = 16
@@ -30,8 +31,8 @@ export class Rain implements Mechanic {
     const { physics, midges, halfExtents } = this.game
     const { y, width, speed } = this.cloud
     const target = this.game.midge.character.position.x
-    this.x += Math.max(-speed * dt, Math.min(speed * dt, target - this.x))
-    this.x = Math.max(-halfExtents.x, Math.min(halfExtents.x, this.x))
+    this.x += clamp(target - this.x, -speed * dt, speed * dt)
+    this.x = clamp(this.x, -halfExtents.x, halfExtents.x)
 
     const wet = new Set<number>()
     this.stops = []
@@ -43,7 +44,7 @@ export class Rain implements Mechanic {
     }
     for (const m of midges) {
       const isWet = wet.has(m.character.collider.handle)
-      const soak = Math.max(0, Math.min(1, (this.soak.get(m) ?? 0) + (isWet ? SOAK_RATE : -DRY_RATE) * dt))
+      const soak = clamp((this.soak.get(m) ?? 0) + (isWet ? SOAK_RATE : -DRY_RATE) * dt, 0, 1)
       this.soak.set(m, soak)
       if (soak >= 1) this.game.fail(m)
     }

@@ -1,11 +1,11 @@
+import type { Level } from './level'
+
 // Android only allows locking orientation in fullscreen, and both need a user
 // gesture, so the title screen's tap doubles as the request. Failures are
 // ignored so the game still runs on desktop.
-// Must match the media query in index.html that swaps "Tap to play" for
+// Must match the media query in index.html that swaps the enter button for
 // "Turn your phone sideways".
 const PORTRAIT_PHONE = '(orientation: portrait) and (pointer: coarse)'
-
-import type { Level } from './level'
 
 export function showTitleScreen(levels: Level[], current: () => number, choose: (index: number) => void) {
   const overlay = document.createElement('section')

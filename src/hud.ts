@@ -1,5 +1,6 @@
 import type { Character } from './character'
 import type { Game } from './game'
+import { clamp } from './vec'
 import type { View } from './view'
 
 const ARROW_INSET = 0.5
@@ -28,7 +29,7 @@ export function drawLevelName(view: View, name: string) {
 export function drawQuote(view: View, game: Game) {
   const quote = game.level.quote
   if (!quote) return
-  const alpha = Math.min(1, Math.max(0, 1 - (game.elapsed - QUOTE_HOLD) / QUOTE_FADE))
+  const alpha = clamp(1 - (game.elapsed - QUOTE_HOLD) / QUOTE_FADE, 0, 1)
   if (alpha <= 0) return
   const { ctx } = view
   ctx.save()

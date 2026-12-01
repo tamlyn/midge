@@ -1,6 +1,7 @@
 import type { Game } from '../game'
 import type { Vec } from '../level'
 import type { View } from '../view'
+import { clamp } from '../vec'
 import type { Mechanic } from '.'
 
 // Seconds of the level's time per metre of vertical drag.
@@ -18,7 +19,7 @@ export class BlockUniverse implements Mechanic {
 
   pan(delta: Vec): Vec {
     const world = this.game.world
-    world.time = Math.max(0, Math.min(this.duration, world.time + delta.y * TIME_PER_METER))
+    world.time = clamp(world.time + delta.y * TIME_PER_METER, 0, this.duration)
     return { x: delta.x, y: 0 }
   }
 

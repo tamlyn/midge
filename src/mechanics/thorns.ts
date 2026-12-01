@@ -1,5 +1,6 @@
-import { dot, upFrom } from '../character'
+import { upFrom } from '../character'
 import type { Game, Midge } from '../game'
+import { dot } from '../vec'
 import type { Mechanic } from '.'
 
 // Landing on thorns faster than this, relative to them, pricks Midge.

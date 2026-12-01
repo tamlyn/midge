@@ -5,6 +5,7 @@ import type { Level, Vec } from './level'
 import { Limbs } from './limbs'
 import { createMechanics, type Mechanic } from './mechanics'
 import { params } from './params'
+import { rotate } from './vec'
 import { World } from './world'
 
 // Generous enough to cover the torso and legs, so "off-screen" means the
@@ -73,6 +74,8 @@ export class Game {
     this.winsOnTouch = this.mechanics.some((m) => m.winsOnTouch)
   }
 
+  // The Midge the level starts with. Mechanics that follow a single Midge
+  // follow her; only Fission ever adds another.
   get midge(): Midge {
     return this.midges[0]
   }
@@ -197,7 +200,7 @@ export class Game {
     const reach = this.midges.map((m) =>
       this.level.flags.flatMap((_, i) => (this.atFlag(m, i) && (touching || m.character.resting) ? [i] : [])),
     )
-    const atFlags = everyoneHasOwnFlag(reach)
+    const atFlags = everyFlagHeld(reach, this.level.flags.length)
     if (atFlags && touching) {
       this.win()
       return
@@ -223,10 +226,10 @@ export class Game {
   }
 }
 
-// Whether each Midge is at a flag, with enough different flags between them
-// for one each. That's exact for the one or two Midges a level can have.
-function everyoneHasOwnFlag(reach: number[][]): boolean {
-  return reach.every((flags) => flags.length > 0) && new Set(reach.flat()).size >= reach.length
+// Whether every Midge is at a flag and every flag has a Midge, so Fission
+// can't be won without the split.
+function everyFlagHeld(reach: number[][], flagCount: number): boolean {
+  return reach.every((flags) => flags.length > 0) && new Set(reach.flat()).size === flagCount
 }
 
 // The world is fixed to the phone, so when the phone accelerates only the
@@ -255,10 +258,4 @@ export function isOffscreen(p: Vec, halfExtents: Vec): boolean {
     Math.abs(p.x) > halfExtents.x + CHARACTER_EXTENT ||
     Math.abs(p.y) > halfExtents.y + CHARACTER_EXTENT
   )
-}
-
-export function rotate(v: Vec, angle: number): Vec {
-  const c = Math.cos(angle)
-  const s = Math.sin(angle)
-  return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }
 }

@@ -1,7 +1,8 @@
 import RAPIER from '@dimforge/rapier2d-compat'
-import { dot, type Character } from './character'
+import type { Character } from './character'
 import type { Block, Disc, Vec } from './level'
 import { Pose } from './pose'
+import { dot } from './vec'
 import type { Solid, World } from './world'
 
 // Arms and legs are visual only: chains of points simulated here, separate from

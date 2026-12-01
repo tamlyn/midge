@@ -1,5 +1,6 @@
 import type { Game } from '../game'
 import type { Vec } from '../level'
+import { distance } from '../vec'
 import type { Mechanic } from '.'
 
 // A gadfly notices Midge this close, and gives up once she's this far away.
@@ -60,8 +61,4 @@ export class Gadflies implements Mechanic {
       ctx.fill()
     })
   }
-}
-
-function distance(a: Vec, b: Vec): number {
-  return Math.hypot(a.x - b.x, a.y - b.y)
 }

@@ -5,18 +5,19 @@ import type { Idle } from './idle'
 import { SURFACES, type Block, type Disc } from './level'
 import { toScreen, type Limb } from './limbs'
 import { drawScenery } from './scenery'
+import { rotate } from './vec'
 import type { View } from './view'
 import type { Solid, World } from './world'
 
-export interface Palette {
+interface MidgePalette {
   skin: string
   farSkin: string
   outline: string
   face: boolean
 }
 
-const NORMAL: Palette = { skin: '#f2efe6', farSkin: '#b9b5ab', outline: '#1d2230', face: true }
-export const SILHOUETTE: Palette = { skin: '#120806', farSkin: '#120806', outline: '#120806', face: false }
+const NORMAL: MidgePalette = { skin: '#f2efe6', farSkin: '#b9b5ab', outline: '#1d2230', face: true }
+export const SILHOUETTE: MidgePalette = { skin: '#120806', farSkin: '#120806', outline: '#120806', face: false }
 
 export function render(view: View, game: Game, levelIndex: number, levelCount: number) {
   const { ctx } = view
@@ -183,7 +184,7 @@ export function drawFlags(ctx: CanvasRenderingContext2D, game: Game, fill?: stri
 const LIMB_WIDTH = 0.09
 const OUTLINE_WIDTH = 0.03
 
-export function drawMidge(ctx: CanvasRenderingContext2D, midge: Midge, palette: Palette) {
+export function drawMidge(ctx: CanvasRenderingContext2D, midge: Midge, palette: MidgePalette) {
   const { character, limbs, idle } = midge
   for (const limb of limbs.limbs) if (limb.side === 'far') drawLimb(ctx, limb, palette.farSkin, palette.outline)
 
@@ -257,10 +258,4 @@ function travelLook(character: Character): { x: number; y: number } {
   if (speed <= 0.5) return { x: 0, y: 0 }
   const k = Math.min(1, speed / 3) / speed
   return { x: v.x * k, y: v.y * k }
-}
-
-function rotate(v: { x: number; y: number }, angle: number) {
-  const c = Math.cos(angle)
-  const s = Math.sin(angle)
-  return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }
 }

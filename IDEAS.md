@@ -76,6 +76,7 @@ From a review against the earlier version of this file.
 **Built without being asked for**
 - Butterfly commits to an ending before the dream frame, or whether the game wants a story at all, has been decided.
 - Getting hurt (thorns, gadflies, rain) restarts the level. The idea was that a hard landing knocks Midge down.
+- Molyneux shows a glint at the flag, which isn't a place her hands or feet have touched.
 - Thorns quotes Epictetus, who was meant for the premise of the whole game rather than a level.
 
 **Built, but looks wrong**
@@ -85,3 +86,5 @@ From a review against the earlier version of this file.
 - Sisyphus leaves the stone where she last stood rather than where she was lost. The climb is short (30 m), and the 1.6 m cliffs may be throwable without any stones.
 - Buridan's second room rarely freezes her. Bells are compared by horizontal distance only, and she usually lands nearer the left bell.
 - On Block universe, a vertical fling glides time as it does space. Before, time stopped as soon as the drag ended.
+- Duration's gaps (6.2 m and 8 m, level banks) can probably be crossed by dragging the next bank under her, without any echoes.
+- Thorns also prick her if she's knocked down on them, however slowly she landed.

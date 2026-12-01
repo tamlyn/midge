@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier2d-compat'
 import type { Game } from '../game'
 import type { Vec } from '../level'
 import type { Mechanic } from '.'
-import { drawCountdownBar } from './ledge'
+import { drawCountdownBar } from './countdown'
 
 const MEMORY_SECONDS = 4
 const MEMORY_WIDTH = 2.6

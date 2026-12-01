@@ -1,7 +1,8 @@
 import RAPIER from '@dimforge/rapier2d-compat'
-import { clamp, dot, RIDE_HEIGHT, type Character } from './character'
+import { RIDE_HEIGHT, type Character } from './character'
 import type { Vec } from './level'
 import type { Limb } from './limbs'
+import { clamp, distance, dot, rotate, sub } from './vec'
 
 // Decides what each limb's muscles aim for and how hard they pull, from the
 // character's state.
@@ -380,10 +381,6 @@ function add(a: Vec, b: Vec): Vec {
   return { x: a.x + b.x, y: a.y + b.y }
 }
 
-function sub(a: Vec, b: Vec): Vec {
-  return { x: a.x - b.x, y: a.y - b.y }
-}
-
 function scale(v: Vec, k: number): Vec {
   return { x: v.x * k, y: v.y * k }
 }
@@ -394,15 +391,4 @@ function lerp(a: Vec, b: Vec, t: number): Vec {
 
 function midpoint(a: Vec, b: Vec): Vec {
   return lerp(a, b, 0.5)
-}
-
-function distance(a: Vec, b: Vec): number {
-  return Math.hypot(a.x - b.x, a.y - b.y)
-}
-
-// Rotates anticlockwise by `angle` radians.
-function rotate(v: Vec, angle: number): Vec {
-  const c = Math.cos(angle)
-  const s = Math.sin(angle)
-  return { x: v.x * c - v.y * s, y: v.x * s + v.y * c }
 }

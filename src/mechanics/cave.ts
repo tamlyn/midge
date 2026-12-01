@@ -1,4 +1,4 @@
-import { clamp } from '../character'
+import { clamp } from '../vec'
 import type { Game } from '../game'
 import { drawFlags, drawMidge, drawSolids, SILHOUETTE } from '../render'
 import type { View } from '../view'

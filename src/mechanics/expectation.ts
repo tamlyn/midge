@@ -1,9 +1,9 @@
-import { clamp } from '../character'
+import { clamp } from '../vec'
 import type { Game } from '../game'
 import type { Vec } from '../level'
 import type { Solid } from '../world'
 import type { Mechanic } from '.'
-import { drawCountdownBar } from './ledge'
+import { drawCountdownBar } from './countdown'
 
 const LEDGE_SECONDS = 3
 // Midge expects the ground to go on for as far as she'd walk in this long.
