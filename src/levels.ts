@@ -1,41 +1,43 @@
 import { tunes } from './audio/tunes'
 import type { Level } from './level'
 
-// In most levels the main floor's top is
-// y = 0, Midge is 1.2 m tall and the spawn is the centre of Midge's torso.
-// Steps up to 0.4 m can be walked; anything taller needs a throw, a tilt or a
-// quick pan. Pits are bottomless.
+// In most levels the main floor's top is y = 0, Midge is 1.2 m tall and the
+// spawn is the centre of Midge's torso. Steps up to 0.4 m can be walked;
+// anything taller needs a throw, a tilt or a quick pan. Pits are bottomless.
+
+// Plays before the title screen on a first visit.
+export const intro: Level = {
+  name: 'The cave',
+  tune: tunes.cave,
+  hint: 'Drag the ground. Midge walks towards the middle of the screen.',
+  rule: 'cave',
+  caveMouth: 34,
+  spawn: { x: 0, y: 0.9 },
+  flags: [{ x: 50, y: 0.6 }],
+  blocks: [
+    { x: -7, y: -6, w: 1, h: 13 },
+    { x: -6, y: -6, w: 12, h: 6 },
+    { x: 6, y: -6, w: 4, h: 6.3 },
+    { x: 10, y: -6, w: 5, h: 6.6 },
+    { x: 15, y: -6, w: 5, h: 6.6, rise: -0.6 },
+    { x: 20, y: -6, w: 6, h: 6 },
+    { x: 26, y: -6, w: 3, h: 5.65 },
+    { x: 29, y: -6, w: 8, h: 6 },
+    { x: -7, y: 3.4, w: 41, h: 4 },
+    { x: 8, y: 2.6, w: 0.8, h: 1 },
+    { x: 18, y: 2.8, w: 1, h: 1 },
+    { x: 30, y: 2.7, w: 0.7, h: 1 },
+    { x: 37, y: -6, w: 6, h: 6, rise: 0.6 },
+    { x: 43, y: -6, w: 10, h: 6.6 },
+    { x: 53, y: -6, w: 1, h: 11 },
+  ],
+}
+
 export const levels: Level[] = [
-  {
-    name: 'The cave',
-    tune: tunes.cave,
-    hint: 'Drag the ground left. Midge walks towards the middle of the screen. Lead her out of the cave.',
-    rule: 'cave',
-    caveMouth: 34,
-    spawn: { x: 0, y: 0.9 },
-    flags: [{ x: 50, y: 0.6 }],
-    blocks: [
-      { x: -7, y: -6, w: 1, h: 13 },
-      { x: -6, y: -6, w: 12, h: 6 },
-      { x: 6, y: -6, w: 4, h: 6.3 },
-      { x: 10, y: -6, w: 5, h: 6.6 },
-      { x: 15, y: -6, w: 5, h: 6.6, rise: -0.6 },
-      { x: 20, y: -6, w: 6, h: 6 },
-      { x: 26, y: -6, w: 3, h: 5.65 },
-      { x: 29, y: -6, w: 8, h: 6 },
-      { x: -7, y: 3.4, w: 41, h: 4 },
-      { x: 8, y: 2.6, w: 0.8, h: 1 },
-      { x: 18, y: 2.8, w: 1, h: 1 },
-      { x: 30, y: 2.7, w: 0.7, h: 1 },
-      { x: 37, y: -6, w: 6, h: 6, rise: 0.6 },
-      { x: 43, y: -6, w: 10, h: 6.6 },
-      { x: 53, y: -6, w: 1, h: 11 },
-    ],
-  },
   {
     name: 'Follow Midge',
     tune: tunes.followMidge,
-    hint: 'Drag the ground left. Midge walks to stay in the middle of the screen. Bring the flag to her feet.',
+    hint: 'Drag the flag to Midge’s feet. She finishes once she stands still beside it.',
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 24, y: 0.4 }],
     blocks: [

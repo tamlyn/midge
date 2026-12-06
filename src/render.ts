@@ -19,7 +19,8 @@ interface MidgePalette {
 const NORMAL: MidgePalette = { skin: '#f2efe6', farSkin: '#b9b5ab', outline: '#1d2230', face: true }
 export const SILHOUETTE: MidgePalette = { skin: '#120806', farSkin: '#120806', outline: '#120806', face: false }
 
-export function render(view: View, game: Game, levelIndex: number, levelCount: number) {
+// `levelIndex` is null for the intro, which has no name or end message.
+export function render(view: View, game: Game, levelIndex: number | null, levelCount: number) {
   const { ctx } = view
   const { world } = game
   view.begin()
@@ -34,6 +35,7 @@ export function render(view: View, game: Game, levelIndex: number, levelCount: n
     if (isOffscreen(m.character.position, view.halfExtents)) drawOffscreenArrow(view, m.character, game.countdown(m))
   }
 
+  if (levelIndex === null) return
   drawLevelName(view, `${levelIndex + 1}  /  ${game.level.name}`)
   if (game.status === 'failing') drawTint(view, `rgba(120,20,20,${Math.min(0.35, game.statusTime)})`)
   if (game.status === 'won') {
