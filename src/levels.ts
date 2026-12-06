@@ -184,19 +184,30 @@ export const levels: Level[] = [
     ],
   },
   {
+    // Fleeing the centre is unstable: to drive Midge one way the screen has
+    // to stay behind her, and to turn her it has to get past her. The path
+    // zigzags down, so she has to be turned twice, and the last gap needs
+    // the far side dragging under her as she flies off the edge.
     name: 'Contrary',
     sky: 'dusk',
     tune: tunes.contrary,
-    hint: 'Here Midge is fire: she flees the middle of the screen. Nudge her right, then draw the flag into her path.',
+    hint: 'Here Midge runs away from the middle of the screen. Keep the middle behind her to drive her on, and get it past her to turn her round.',
     rule: 'flee',
     spawn: { x: 0, y: 0.9 },
-    flags: [{ x: 14, y: 0 }],
+    flags: [{ x: 28, y: -5 }],
     blocks: [
-      { x: -4, y: -2, w: 7, h: 2 },
-      { x: 3, y: -2, w: 4, h: 2, rise: 1 },
-      { x: 7, y: -2, w: 2, h: 3 },
-      { x: 9, y: -2, w: 4, h: 3, rise: -1 },
-      { x: 13, y: -2, w: 4, h: 2 },
+      { x: -5, y: -1, w: 1, h: 6 },
+      { x: -4, y: -1, w: 10, h: 1 },
+      { x: 6, y: -1, w: 16, h: 1.4 },
+      // Back left underneath, to drop off the far end.
+      { x: 10, y: -3.5, w: 14, h: 1 },
+      { x: 24, y: -3.5, w: 1, h: 4.5 },
+      // Then right again across ice and a last gap.
+      { x: 2, y: -6, w: 1, h: 5 },
+      { x: 3, y: -6, w: 9, h: 1 },
+      { x: 12, y: -6, w: 5, h: 1, surface: 'ice' },
+      { x: 19, y: -6, w: 11.5, h: 1 },
+      { x: 30.5, y: -6, w: 1, h: 6 },
     ],
   },
   {

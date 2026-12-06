@@ -22,7 +22,7 @@ An idea that doesn't use one of these is a generic platformer mechanic. Leave it
 - **Grand tour.**
 
 ### Strange gravity
-- **Contrary.** Midge flees the screen centre.
+- **Contrary.** Midge flees the screen centre, which is unstable: to drive her one way the screen has to stay behind her, and to turn her it has to get past her. The path zigzags down so she has to be turned twice, then ends with ice and a gap where the far side has to be dragged under her.
 - **Lodestones.** Zones with their own down. One turns a ceiling into a floor over a pit, one lets Midge walk up a cliff face and tip over the top, and one makes her fall sideways across a chasm.
 - **Little worlds.** Round stones pull Midge towards their centres. She can walk all the way round one; getting to the next takes a throw and a pan.
 - **Weightless.** Midge shares the lift's frame, so panning only moves the view. A bump of the phone is a push and an equal stop, so taken literally it only displaces her, and in practice whichever half the sensor caught better won, sending her either way. Instead the start of a bump gives her a fixed kick the other way and the rest is ignored.
