@@ -23,9 +23,9 @@ export class World {
   readonly solids: Solid[] = []
   readonly movers: { mover: Mover; body: RAPIER.RigidBody }[] = []
   // Time the movers' tracks are read at. It flows with the attempt unless a
-  // level takes control of it.
+  // level gives it a clock, which reads it from where the level is.
   time = 0
-  timeFlows = true
+  clock: ((offset: Vec) => number) | null = null
   private readonly physics: RAPIER.World
   private readonly byCollider = new Map<number, Solid>()
   private target: Vec
@@ -137,13 +137,13 @@ export class World {
   // Moved by velocity rather than teleporting so contacts see the motion and
   // push the character instead of tunnelling.
   step(dt: number) {
-    if (this.timeFlows) this.time += dt
     this.previousVelocity = { ...this.body.linvel() }
     const pos = this.body.translation()
     const v = capped({ x: (this.target.x - pos.x) / dt, y: (this.target.y - pos.y) / dt })
     this.body.setLinvel(v, true)
     // Movers aim for where they'll need to be once the world has moved.
     const next = { x: pos.x + v.x * dt, y: pos.y + v.y * dt }
+    this.time = this.clock ? this.clock(next) : this.time + dt
     for (const { mover, body } of this.movers) {
       const p = trackAt(mover, this.time)
       const at = body.translation()

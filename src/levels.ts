@@ -328,35 +328,64 @@ export const levels: Level[] = [
     ],
   },
   {
-    // Every moving part is a function of the level's time, which the player
-    // drags. Each obstacle is only passable at some times, so Midge has to be
-    // past one before the clock is moved for the next.
+    // Each moving part's track is keyed by where the screen centre is, so
+    // panning moves the level through time. Midge won't walk off an edge,
+    // and can't be thrown, so she has to be where a part lets her by at the
+    // moment the screen is where it lets her by.
     name: 'Clockwork',
     tune: tunes.clockwork,
-    hint: 'Drag up and down to move the level through time, left and right through space. Midge keeps her own time. Drag diagonally to keep a moving part still on screen.',
+    hint: 'Here, the further along you pan, the later it is. Midge won’t walk off an edge.',
     rule: 'time',
-    duration: 10,
+    cautious: true,
+    ignores: ['verticalPan', 'flick', 'tilt'],
     spawn: { x: 0, y: 0.9 },
-    flags: [{ x: 58, y: 0 }],
+    flags: [{ x: 39, y: 2 }],
     movers: [
-      // A ferry across the first pit.
-      { block: { x: 0, y: -0.3, w: 3, h: 0.3 }, track: [{ t: 1, x: 8.5, y: 0 }, { t: 7, x: 18, y: 0 }] },
-      // A gate that opens late.
-      { block: { x: 0, y: 0, w: 0.6, h: 3 }, track: [{ t: 5, x: 27, y: 0 }, { t: 6, x: 27, y: 3.6 }] },
-      // A bridge that falls early.
-      { block: { x: 0, y: -0.4, w: 6, h: 0.4 }, track: [{ t: 3, x: 33, y: 0 }, { t: 4, x: 33, y: -14 }] },
-      // A rock that lands on the path.
-      { block: { x: 0, y: 0, w: 1.4, h: 1.6 }, track: [{ t: 2, x: 45, y: 8 }, { t: 2.6, x: 45, y: 0 }] },
-      // A step that rises into the last gap very late.
-      { block: { x: 0, y: -0.4, w: 3, h: 0.4 }, track: [{ t: 8, x: 50, y: -12 }, { t: 9, x: 50, y: 0 }] },
+      // A gate that's open only while the screen is a little way past it.
+      { block: { x: 0, y: 0, w: 0.5, h: 3.2 }, track: [{ t: 9, x: 5, y: 0 }, { t: 10, x: 5, y: 3.4 }, { t: 13, x: 5, y: 3.4 }, { t: 14, x: 5, y: 0 }] },
+      // A ferry that crosses the pit more slowly than the screen.
+      { block: { x: 0, y: -0.3, w: 3, h: 0.3 }, track: [{ t: 16, x: 14, y: 0 }, { t: 22, x: 16, y: 0 }] },
+      // A pillar that rises across the path if the screen gets too far ahead.
+      { block: { x: 0, y: -1.6, w: 1.2, h: 1.6 }, track: [{ t: 26, x: 24, y: 0 }, { t: 26.6, x: 24, y: 1.6 }] },
+      // A lift up to the last ledge.
+      { block: { x: 0, y: -0.3, w: 2, h: 0.3 }, track: [{ t: 33, x: 28, y: 0 }, { t: 35, x: 28, y: 2 }] },
     ],
     blocks: [
       { x: -6, y: -1, w: 1, h: 6 },
-      { x: -5, y: -1, w: 13.5, h: 1 },
-      { x: 21, y: -1, w: 12, h: 1 },
-      { x: 39, y: -1, w: 11, h: 1 },
-      { x: 53, y: -1, w: 8, h: 1 },
-      { x: 61, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 19, h: 1 },
+      { x: 19, y: -1, w: 9, h: 1 },
+      { x: 30, y: -1, w: 12, h: 3 },
+      { x: 42, y: -1, w: 1, h: 9 },
+    ],
+  },
+  {
+    // The ferry's track repeats every 8 m of panning, so it swings to and
+    // fro as the screen moves.
+    name: 'Pendulum',
+    tune: tunes.clockwork,
+    hint: 'The ferry swings to and fro as you pan. Midge won’t step off an edge, so let her wait for it.',
+    rule: 'time',
+    cautious: true,
+    ignores: ['verticalPan', 'flick', 'tilt'],
+    spawn: { x: 0, y: 0.9 },
+    flags: [{ x: 30, y: -3 }],
+    movers: [
+      {
+        block: { x: 0, y: -0.3, w: 3, h: 0.3 },
+        track: [{ t: 0, x: 6, y: 0 }, { t: 1, x: 6, y: 0 }, { t: 4.5, x: 9, y: 0 }, { t: 6, x: 9, y: 0 }, { t: 8, x: 6, y: 0 }],
+        period: 8,
+      },
+      // A gate open only while the screen is 2–3 m past it.
+      { block: { x: 0, y: 0, w: 0.5, h: 3.2 }, track: [{ t: 17.5, x: 16, y: 0 }, { t: 18, x: 16, y: 3.4 }, { t: 19, x: 16, y: 3.4 }, { t: 19.5, x: 16, y: 0 }] },
+      // A lift down to a floor too far below to hop to.
+      { block: { x: 0, y: -0.3, w: 2, h: 0.3 }, track: [{ t: 22, x: 20, y: 0 }, { t: 24, x: 20, y: -3 }] },
+    ],
+    blocks: [
+      { x: -6, y: -1, w: 1, h: 6 },
+      { x: -5, y: -1, w: 11, h: 1 },
+      { x: 12, y: -1, w: 8, h: 1 },
+      { x: 22, y: -4, w: 10, h: 1 },
+      { x: 32, y: -4, w: 1, h: 9 },
     ],
   },
   {

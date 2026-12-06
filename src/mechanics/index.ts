@@ -11,7 +11,7 @@ import { Memory } from './memory'
 import { Rain } from './rain'
 import { Recurrence } from './recurrence'
 import { SunStones } from './sunstones'
-import { BlockUniverse } from './time'
+import { Clockwork } from './time'
 import { Transporter } from './transporter'
 import { Watchers } from './watchers'
 
@@ -42,7 +42,7 @@ export function createMechanics(game: Game): Mechanic[] {
   if (level.rule === 'freefall') mechanics.push(new FreeFall())
   if (level.rule === 'memory') mechanics.push(new Memory(game))
   if (level.rule === 'recurrence') mechanics.push(new Recurrence(game))
-  if (level.rule === 'time') mechanics.push(new BlockUniverse(game))
+  if (level.rule === 'time') mechanics.push(new Clockwork(game))
   if (level.zones) mechanics.push(new Lodestones(level.zones))
   if (level.discs) mechanics.push(new SunStones(level.discs))
   if (level.watchers) mechanics.push(new Watchers(game))

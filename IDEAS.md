@@ -7,6 +7,8 @@ Midge walks towards the middle of the screen and the player moves the world unde
 3. **The player's body is in the physics.** Gravity and the phone's acceleration are real.
 4. **Midge has a will the player doesn't control.** The player only controls her circumstances.
 
+On some levels Midge is cautious: she won't walk off an edge unless there's ground within a hop below. A lurch, a slide or a throw can still take her over.
+
 An idea that doesn't use one of these is a generic platformer mechanic. Leave it out.
 
 ## Levels
@@ -31,7 +33,7 @@ An idea that doesn't use one of these is a generic platformer mechanic. Leave it
 
 ### Time
 - **Echoes.** Resting on mint stone leaves a ledge fixed to the screen for a few seconds.
-- **Clockwork.** Vertical drags move the level through time, horizontal ones through space.
+- **Clockwork** and **Pendulum.** Time is where the screen is: every moving part's track is keyed by the screen centre's x, so panning back winds the level back, as in Braid. Midge keeps her own time. She won't walk off an edge with nothing to hop down to, so she can be parked at one while the screen goes ahead or back to open a gate, dock a ferry or raise a lift. With a slow, steady pan her x is about the level's time, so each obstacle only bites if it's in the wrong state when she reaches it: gates that open once the screen is past them and close again if it goes too far, a pillar that rises if the screen runs ahead, a ferry that repeats every 8 m of panning.
 
 ### Stepping stones
 - **Stepping stones.** Each lost attempt leaves a stone where Midge last stood. Walking her to the foot of a cliff and panning her off screen builds a step for the next one.

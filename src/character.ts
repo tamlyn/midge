@@ -65,6 +65,17 @@ const SEEK_GAIN = 3
 const WALK_ACCEL = 6
 const TORSO_FRICTION = 0.5
 
+// A cautious character looks this far ahead for the edge of what it's
+// standing on, which is further than it takes to stop from walking speed.
+const LOOK_AHEAD = 1
+const LOOK_STEP = 0.1
+// Ground ahead this much lower is still the same ground, give or take a step.
+const STEP_DOWN = 0.5
+// Further below than this is too far to hop down.
+const MAX_DROP = 2.5
+// Where it stops, from the torso's centre to the edge.
+const EDGE_MARGIN = 0.12
+
 // Slower than this relative to the ground, and turning slower than this, the
 // character counts as standing still.
 const REST_SPEED = 0.2
@@ -89,6 +100,9 @@ export class Character {
   limp = false
   // Sat down where she is, for as long as this is set.
   sitting = false
+  // Won't walk off an edge with nothing below to drop onto. Only its own
+  // walking is cautious: a lurch or a slide can still take it over.
+  cautious = false
 
   private readonly physics: RAPIER.World
   private downTime = 0
@@ -246,7 +260,13 @@ export class Character {
     const wanted = this.goal && !this.sitting && !bracing
       ? clamp((this.flees ? 1 : -1) * SEEK_GAIN * dot(sub(pos, this.goal), tangent), -params.walkSpeed, params.walkSpeed)
       : groundSpeed
-    const wantedRelative = clamp(wanted - groundSpeed, -params.walkSpeed, params.walkSpeed)
+    let wantedRelative = clamp(wanted - groundSpeed, -params.walkSpeed, params.walkSpeed)
+    if (this.cautious && wantedRelative !== 0) {
+      const direction = Math.sign(wantedRelative)
+      // Slow enough to stop before the edge at walking deceleration.
+      const room = Math.max(0, this.edgeDistance(up, tangent, direction) - EDGE_MARGIN)
+      wantedRelative = direction * Math.min(Math.abs(wantedRelative), Math.sqrt(2 * WALK_ACCEL * room))
+    }
     const stride = this.stride ?? clamp(relative, -params.walkSpeed, params.walkSpeed)
     this.stride = stride + clamp(wantedRelative - stride, -WALK_ACCEL * dt, WALK_ACCEL * dt)
 
@@ -271,6 +291,23 @@ export class Character {
       { x: pos.x - up.x * lever, y: pos.y - up.y * lever },
       true,
     )
+  }
+
+  // How far along the ground, in `direction`, until there's nothing underfoot
+  // but a fall into nothing. A drop onto other ground doesn't count, so it
+  // will still hop down to somewhere lower.
+  private edgeDistance(up: Vec, tangent: Vec, direction: number): number {
+    const pos = this.body.translation()
+    for (let d = LOOK_STEP; d <= LOOK_AHEAD; d += LOOK_STEP) {
+      const origin = { x: pos.x + tangent.x * direction * d, y: pos.y + tangent.y * direction * d }
+      const hit = this.physics.castRay(
+        new RAPIER.Ray(origin, { x: -up.x, y: -up.y }), MAX_DROP, true,
+        undefined, undefined, undefined, this.body,
+      )
+      if (!hit) return d - LOOK_STEP / 2
+      if (hit.timeOfImpact > RIDE_HEIGHT + STEP_DOWN) return Infinity
+    }
+    return Infinity
   }
 
   private applyUprightTorque(dt: number, up: Vec, strength: number) {

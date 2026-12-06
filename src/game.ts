@@ -89,6 +89,7 @@ export class Game {
 
   addMidge(at: Vec): Midge {
     const character = new Character(this.physics, at)
+    character.cautious = this.level.cautious ?? false
     const midge = { character, limbs: new Limbs(this.physics, character), idle: new Idle(), gravity: { x: 0, y: 0 }, offscreenTime: 0, foothold: null }
     this.midges.push(midge)
     return midge

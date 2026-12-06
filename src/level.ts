@@ -116,6 +116,6 @@ export interface Level {
   transporter?: { pad: Vec; receiver: Vec }
   // Where the cave opens into daylight, for the cave rule.
   caveMouth?: number
-  // How far time can be dragged, for the time rule.
-  duration?: number
+  // Midge won't walk off an edge unless there's ground to drop onto.
+  cautious?: boolean
 }
