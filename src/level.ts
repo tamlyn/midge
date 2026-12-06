@@ -10,14 +10,9 @@ export interface Vec {
 export const SURFACES = {
   ground: { friction: 1.25, color: '#263c46', edge: '#d7c79e' },
   memory: { friction: 1.25, color: '#599e94', edge: '#b8ffe2' },
-  hope: { friction: 1.25, color: '#b07a45', edge: '#ffd49a' },
-  expected: { friction: 1.25, color: 'rgba(255,200,130,0.35)', edge: '#ffe2b0' },
   // What's left of Midge after an attempt that didn't make it.
   remains: { friction: 1.25, color: '#8d8a80', edge: '#cfc9b8' },
   ice: { friction: 0.2, color: '#a8d4e6', edge: '#dcffff' },
-  thorns: { friction: 1.25, color: '#3a4a33', edge: '#9fb57a' },
-  // Solid only while fully on screen.
-  percept: { friction: 1.25, color: '#7a6b9e', edge: '#e0d4ff' },
   lodestone: { friction: 1.25, color: '#4c3f5c', edge: '#c9a6e8' },
 }
 
@@ -80,10 +75,8 @@ export interface Bell {
   y: number
   // Index of a mover the bell hangs from, so it moves with it.
   on?: number
-  // Seconds it rings once touched. Without it, it rings until Midge touches
-  // it or another bell in its group.
-  ring?: number
-  group?: number
+  // Seconds it rings once touched.
+  ring: number
 }
 
 // A rain cloud in the screen's frame, drifting towards Midge.
@@ -94,19 +87,17 @@ export interface Cloud {
 }
 
 // Ideas that aren't implied by a level's other data.
-export type Rule = 'cave' | 'flee' | 'freefall' | 'memory' | 'expectation' | 'dark' | 'time' | 'recurrence' | 'waking'
+export type Rule = 'cave' | 'flee' | 'freefall' | 'memory' | 'dark' | 'time' | 'recurrence'
 
 // A control a level can ignore, to rule out a way round its idea. Ignoring
 // vertical pans, flicks and tilts together rules out jumping.
 export type Control = 'verticalPan' | 'flick' | 'tilt'
 
-export type Sky = 'day' | 'dusk' | 'night' | 'storm' | 'dawn' | 'cosmos' | 'lift'
+export type Sky = 'day' | 'dusk' | 'night' | 'storm' | 'cosmos' | 'lift'
 
 export interface Level {
   name: string
-  chapter: string
   tune: Tune
-  quote?: { text: string; by: string }
   hint: string
   rule?: Rule
   ignores?: Control[]
@@ -120,7 +111,6 @@ export interface Level {
   movers?: Mover[]
   watchers?: Watcher[]
   bells?: Bell[]
-  gadflies?: Vec[]
   cloud?: Cloud
   // Stepping on the pad makes a second Midge at the receiver.
   transporter?: { pad: Vec; receiver: Vec }
@@ -128,6 +118,4 @@ export interface Level {
   caveMouth?: number
   // How far time can be dragged, for the time rule.
   duration?: number
-  // Shown instead of "Done" on finishing.
-  outro?: string
 }

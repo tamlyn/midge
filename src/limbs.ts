@@ -209,7 +209,6 @@ function along(from: Vec, angle: number, length: number): Vec {
 // in the solid's body coordinates, if it did.
 function collide(p: Point, world: World, dt: number, touches: Touch[]) {
   for (const solid of world.solids) {
-    if (!solid.collider.isEnabled()) continue
     const o = solid.body.translation()
     const exit = solid.kind === 'block' ? blockExit(p.pos, solid.block, o) : discExit(p.pos, solid.disc, o)
     if (!exit) continue

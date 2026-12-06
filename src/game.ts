@@ -5,7 +5,6 @@ import type { Control, Level, Vec } from './level'
 import { Limbs } from './limbs'
 import { createMechanics, type Mechanic } from './mechanics'
 import { params } from './params'
-import { rotate } from './vec'
 import { World } from './world'
 
 // Generous enough to cover the torso and legs, so "off-screen" means the
@@ -59,8 +58,6 @@ export class Game {
   statusTime = 0
   // Half the visible area, as of the last step.
   halfExtents: Vec = { x: 8, y: 4 }
-  // Extra rotation of the phone's down, in radians, for scripted moments.
-  twist = 0
   readonly winsOnTouch: boolean
   private readonly sharesLevelFrame: boolean
   private flagTime = 0
@@ -124,7 +121,7 @@ export class Game {
     this.halfExtents = halfExtents
     this.elapsed += dt
     this.statusTime += dt
-    const phoneDown = rotate(this.ignores('tilt') ? { x: 0, y: -1 } : down, this.twist)
+    const phoneDown = this.ignores('tilt') ? { x: 0, y: -1 } : down
     const inertial = this.ignores('flick') ? { x: 0, y: 0 } : inertialAcceleration(phoneAcceleration)
     this.pan(this.world.glideStep(dt))
     this.follow(dt)

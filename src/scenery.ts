@@ -16,7 +16,6 @@ const SKIES: Record<Exclude<Sky, 'lift'>, SkyPalette> = {
   dusk: { top: '#392c49', middle: '#c47b6a', bottom: '#cbb599', sun: '#ffd4a3', ridges: ['#99717b', '#725668', '#43394f'] },
   night: { top: '#070b14', middle: '#1b2a3d', bottom: '#40506a', sun: '#dfe6f0', ridges: ['#2b3a4f', '#1f2c3d', '#141e2b'] },
   storm: { top: '#2b333d', middle: '#5d6a75', bottom: '#8a8f8c', sun: '#c9ccc8', ridges: ['#5c6b70', '#47555b', '#323e44'] },
-  dawn: { top: '#5d7fb0', middle: '#f2b89a', bottom: '#fbe7c6', sun: '#fff4d6', ridges: ['#c9a3a7', '#a5838f', '#7b6577'] },
   cosmos: { top: '#05070f', middle: '#18203a', bottom: '#3a3150', sun: '#ffe7a8', ridges: ['#2a2742', '#201d35', '#171428'] },
 }
 

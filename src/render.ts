@@ -1,6 +1,6 @@
 import { TORSO_HALF_HEIGHT, TORSO_RADIUS, type Character } from './character'
 import { isOffscreen, type Game, type Midge } from './game'
-import { drawLevelName, drawMessage, drawOffscreenArrow, drawQuote, drawTint } from './hud'
+import { drawLevelName, drawMessage, drawOffscreenArrow, drawTint } from './hud'
 import type { Idle } from './idle'
 import { SURFACES, type Block, type Disc } from './level'
 import { toScreen, type Limb } from './limbs'
@@ -35,14 +35,10 @@ export function render(view: View, game: Game, levelIndex: number, levelCount: n
   }
 
   drawLevelName(view, `${levelIndex + 1}  /  ${game.level.name}`)
-  drawQuote(view, game)
   if (game.status === 'failing') drawTint(view, `rgba(120,20,20,${Math.min(0.35, game.statusTime)})`)
   if (game.status === 'won') {
-    const delay = Math.max(0, ...game.mechanics.map((m) => m.messageDelay ?? 0))
-    if (game.statusTime < delay) return
-    const outro = game.level.outro
-    if (levelIndex < levelCount - 1) drawMessage(view, outro ?? 'Done', 'Tap for the next level')
-    else drawMessage(view, outro ?? 'All done!', 'Tap to start again from the cave')
+    if (levelIndex < levelCount - 1) drawMessage(view, 'Done', 'Tap for the next level')
+    else drawMessage(view, 'All done!', 'Tap to start again')
   }
 }
 
@@ -71,7 +67,6 @@ function blockOutline(ctx: CanvasRenderingContext2D, b: Block) {
 
 function drawBlock(ctx: CanvasRenderingContext2D, solid: Solid, b: Block, fill?: string) {
   if (fill) {
-    if (solid.surface === 'expected' || !solid.collider.isEnabled()) return
     ctx.fillStyle = fill
     blockOutline(ctx, b)
     ctx.fill()
@@ -80,17 +75,6 @@ function drawBlock(ctx: CanvasRenderingContext2D, solid: Solid, b: Block, fill?:
   const style = SURFACES[solid.surface]
   const top = b.y + b.h
   const rise = b.rise ?? 0
-  if (solid.surface === 'percept' && !solid.collider.isEnabled()) {
-    ctx.fillStyle = 'rgba(160,140,210,0.12)'
-    blockOutline(ctx, b)
-    ctx.fill()
-    ctx.setLineDash([0.15, 0.12])
-    ctx.strokeStyle = 'rgba(224,212,255,0.6)'
-    ctx.lineWidth = 0.03
-    ctx.stroke()
-    ctx.setLineDash([])
-    return
-  }
   ctx.fillStyle = style.color
   blockOutline(ctx, b)
   ctx.fill()
@@ -100,18 +84,6 @@ function drawBlock(ctx: CanvasRenderingContext2D, solid: Solid, b: Block, fill?:
   ctx.moveTo(b.x, top - 0.025)
   ctx.lineTo(b.x + b.w, top + rise - 0.025)
   ctx.stroke()
-  if (solid.surface === 'thorns') {
-    ctx.fillStyle = style.edge
-    ctx.beginPath()
-    for (let dx = 0.08; dx < b.w - 0.05; dx += 0.16) {
-      const y = top + (rise * dx) / b.w
-      ctx.moveTo(dx + b.x - 0.05, y)
-      ctx.lineTo(dx + b.x + 0.02 * Math.sin(dx * 7), y + 0.22 + 0.06 * Math.sin(dx * 13))
-      ctx.lineTo(dx + b.x + 0.05, y)
-    }
-    ctx.fill()
-    return
-  }
   if (solid.surface === 'lodestone') {
     ctx.strokeStyle = 'rgba(201,166,232,0.35)'
     ctx.lineWidth = 0.03
@@ -123,7 +95,7 @@ function drawBlock(ctx: CanvasRenderingContext2D, solid: Solid, b: Block, fill?:
     ctx.stroke()
     return
   }
-  if (solid.surface === 'expected' || solid.surface === 'remains') return
+  if (solid.surface === 'remains') return
   // Fine hatch marks follow the cut edge of the rock.
   ctx.strokeStyle = 'rgba(203,222,208,.21)'
   ctx.lineWidth = 0.014

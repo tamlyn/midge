@@ -11,9 +11,9 @@ export function showTitleScreen(levels: Level[], current: () => number, choose: 
   const overlay = document.createElement('section')
   overlay.className = 'title'
   overlay.innerHTML = `
-    <header><p>Thought experiments</p><h1>Midge</h1></header>
+    <header><h1>Midge</h1></header>
     <div class="course">
-      <select aria-label="Choose an experiment"></select>
+      <select aria-label="Choose a level"></select>
       <p class="instruction"></p>
       <button class="tap">Enter the world <span aria-hidden="true">→</span></button>
       <p class="turn">Turn your phone sideways</p>
@@ -21,7 +21,7 @@ export function showTitleScreen(levels: Level[], current: () => number, choose: 
   `
   const picker = overlay.querySelector('select')!
   levels.forEach((level, i) => {
-    picker.add(new Option(`${i + 1}. ${level.chapter} · ${level.name}`, String(i)))
+    picker.add(new Option(`${i + 1}. ${level.name}`, String(i)))
   })
   const hint = overlay.querySelector('.instruction')!
   function open() {
@@ -38,7 +38,7 @@ export function showTitleScreen(levels: Level[], current: () => number, choose: 
   }
   const library = document.createElement('button')
   library.className = 'library'
-  library.textContent = 'Experiments'
+  library.textContent = 'Levels'
   library.onclick = open
   document.body.appendChild(library)
   open()

@@ -5,19 +5,15 @@ import type { Bell, Vec } from '../level'
 import type { Mechanic } from '.'
 
 const TOUCH_REACH = 0.9
-// Ringing bells nearer to equally far than this leave Midge unable to choose.
-const INDIFFERENCE = 0.12
 
-// A borrowed centre: while a bell rings, Midge walks towards it instead of the
-// screen centre. Between two equally distant ringing bells she can't choose,
-// as Buridan's ass couldn't, and stands still.
+// While a bell rings, Midge walks towards it instead of the screen centre.
 export class Bells implements Mechanic {
   // Seconds each bell has left to ring.
   private readonly ringing: number[]
   private readonly touched: boolean[]
 
   constructor(private readonly game: Game) {
-    this.ringing = this.bells.map((b) => (b.ring === undefined ? Infinity : 0))
+    this.ringing = this.bells.map(() => 0)
     this.touched = this.bells.map(() => false)
   }
 
@@ -39,15 +35,7 @@ export class Bells implements Mechanic {
       const touched = characters.some(({ position: p }) => Math.hypot(at[i].x - p.x, at[i].y - p.y) < TOUCH_REACH)
       const reached = touched && !this.touched[i]
       this.touched[i] = touched
-      if (!reached) return
-      if (bell.ring !== undefined) {
-        this.ringing[i] = bell.ring
-      } else if (this.ringing[i] > 0) {
-        // Choosing one bell of a group is choosing against the others.
-        this.bells.forEach((other, j) => {
-          if (other.ring === undefined && other.group === bell.group) this.ringing[j] = 0
-        })
-      }
+      if (reached) this.ringing[i] = bell.ring
     })
     for (const c of characters) this.listen(c, at)
   }
@@ -59,8 +47,7 @@ export class Bells implements Mechanic {
       .filter(({ pos, i }) => this.ringing[i] > 0 && this.audible(c, pos))
       .sort((a, b) => a.d - b.d)
     if (heard.length === 0) return
-    const torn = heard.length > 1 && heard[1].d - heard[0].d < INDIFFERENCE * heard[1].d
-    c.goal = torn ? null : heard[0].pos
+    c.goal = heard[0].pos
   }
 
   // Bells can't be heard through the level.
@@ -111,10 +98,8 @@ export class Bells implements Mechanic {
         ctx.arc(p.x, p.y + 0.3, r, Math.PI - 0.7, Math.PI + 0.7)
         ctx.stroke()
       }
-      if (bell.ring !== undefined) {
-        ctx.fillStyle = '#ffe2a0'
-        ctx.fillRect(p.x - 0.4, p.y - 0.05, (0.8 * this.ringing[i]) / bell.ring, 0.04)
-      }
+      ctx.fillStyle = '#ffe2a0'
+      ctx.fillRect(p.x - 0.4, p.y - 0.05, (0.8 * this.ringing[i]) / bell.ring, 0.04)
     })
   }
 }

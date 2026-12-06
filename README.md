@@ -1,6 +1,6 @@
 # Midge
 
-A physics platformer prototype where you move the world, not the character, Midge. See `.scratch/prototype/design.md`.
+A physics platformer prototype where you move the world, not the character, Midge. See `IDEAS.md`.
 
 ## Run
 
