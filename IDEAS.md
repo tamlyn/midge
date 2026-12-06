@@ -29,7 +29,7 @@ An idea that doesn't use one of these is a generic platformer mechanic. Leave it
 
 ### Seeing
 - **The look.** While a watcher's gaze reaches her, Midge goes limp. On ice, panning slides the ragdoll through the gaze.
-- **In the dark.** Dark, except where Midge's hands and feet have touched the level, fading after a few seconds. Throws make her limbs find walls and ceilings.
+- **In the dark.** Dark, except where Midge's hands and feet have touched the level, fading after a few seconds. Throws make her limbs find walls and ceilings. She's cautious, so she stops at a drop she can't see and her feet light up its edge, rather than walking off it and leaving the player to remember where it was.
 
 ### Time
 - **Echoes.** Resting on mint stone leaves a ledge fixed to the screen for a few seconds.

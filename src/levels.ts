@@ -291,8 +291,9 @@ export const levels: Level[] = [
     name: 'In the dark',
     sky: 'night',
     tune: tunes.inTheDark,
-    hint: 'In the dark you see only what Midge touches. Feel for the edges; a throw lets her hands find the walls.',
+    hint: 'In the dark you see only what Midge touches. She won’t walk off an edge she can feel; a throw lets her hands find the walls.',
     rule: 'dark',
+    cautious: true,
     spawn: { x: 0, y: 0.9 },
     flags: [{ x: 53, y: 0 }],
     blocks: [
