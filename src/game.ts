@@ -123,7 +123,8 @@ export class Game {
     this.elapsed += dt
     this.statusTime += dt
     const phoneDown = this.ignores('tilt') ? { x: 0, y: -1 } : down
-    const inertial = this.ignores('flick') ? { x: 0, y: 0 } : inertialAcceleration(phoneAcceleration)
+    const felt = this.ignores('flick') ? { x: 0, y: 0 } : inertialAcceleration(phoneAcceleration)
+    const inertial = this.mechanics.reduce((a, m) => m.jolt?.(a, dt) ?? a, felt)
     this.pan(this.world.glideStep(dt))
     this.follow(dt)
     this.world.step(dt)

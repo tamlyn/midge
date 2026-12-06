@@ -243,12 +243,11 @@ export const levels: Level[] = [
   },
   {
     // In free fall Midge shares the lift's frame, so panning only moves the
-    // view. Only accelerating the phone can push her, and a push needs a
-    // surface to push off.
+    // view. Only bumping the phone can move her.
     name: 'Weightless',
     sky: 'lift',
     tune: tunes.weightless,
-    hint: 'Weightless, Midge ignores panning, which only moves your view. Jolt the phone to push her off the walls (aim with ← →, push with space).',
+    hint: 'Weightless, Midge ignores panning, which only moves your view. Bump the phone and she drifts the other way (aim with ← →, bump with space).',
     rule: 'freefall',
     spawn: { x: 0, y: -3 },
     flags: [{ x: 32, y: -4 }],

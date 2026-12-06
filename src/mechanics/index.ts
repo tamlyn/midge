@@ -29,6 +29,8 @@ export interface Mechanic {
   gravityAt?(at: Vec): Vec | null
   // Takes what it wants of a drag or glide, returning the rest for the world.
   pan?(delta: Vec): Vec
+  // Reshapes the push Midge feels from the phone accelerating.
+  jolt?(accel: Vec, dt: number): Vec
   // Midge moves with the level, air and all, rather than with the screen.
   sharesLevelFrame?: boolean
   // Reaching a flag is enough, for levels where Midge can't settle by one.
