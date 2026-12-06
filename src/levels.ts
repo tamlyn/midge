@@ -324,18 +324,31 @@ export const levels: Level[] = [
     ],
   },
   {
+    // On an echo Midge is fixed to the screen, so the level can be panned any
+    // distance under her while it lasts. The gaps are too wide to cross any
+    // other way. Anything standing up in a gap would knock her off, so the
+    // pan has to thread the level past her: down to take a pillar under her
+    // feet, up to take a hanging wall over her head.
     name: 'Echoes',
     tune: tunes.echoes,
-    hint: 'Rest Midge on mint stone. When its echo lights up, slide the next bank under her before it fades.',
+    hint: 'Rest Midge on mint stone. While its echo lasts she stays put on the screen, so pan the next bank under her, steering anything in the way above or below her.',
     rule: 'memory',
     spawn: { x: 0, y: 0.9 },
-    flags: [{ x: 23, y: 0 }],
+    flags: [{ x: 46, y: 0 }],
     blocks: [
+      { x: -6, y: -2, w: 1, h: 7 },
       { x: -5, y: -2, w: 5.8, h: 2 },
       { x: 0.8, y: -2, w: 2, h: 2, surface: 'memory' },
-      { x: 9, y: -2, w: 2, h: 2 },
-      { x: 11, y: -2, w: 2, h: 2, surface: 'memory' },
-      { x: 21, y: -2, w: 5, h: 2 },
+      { x: 13, y: -2, w: 3, h: 2 },
+      { x: 16, y: -2, w: 2, h: 2, surface: 'memory' },
+      // A pillar in the second gap, standing a little above the banks.
+      { x: 22, y: -14, w: 1, h: 15 },
+      { x: 29, y: -2, w: 2, h: 2 },
+      { x: 31, y: -2, w: 2, h: 2, surface: 'memory' },
+      // A wall hanging into the third gap.
+      { x: 37, y: 0.3, w: 1, h: 12 },
+      { x: 43, y: -2, w: 6, h: 2 },
+      { x: 49, y: -2, w: 1, h: 7 },
     ],
   },
   {

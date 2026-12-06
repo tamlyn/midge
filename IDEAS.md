@@ -32,7 +32,7 @@ An idea that doesn't use one of these is a generic platformer mechanic. Leave it
 - **In the dark.** Dark, except where Midge's hands and feet have touched the level, fading after a few seconds. Throws make her limbs find walls and ceilings. She's cautious, so she stops at a drop she can't see and her feet light up its edge, rather than walking off it and leaving the player to remember where it was.
 
 ### Time
-- **Echoes.** Resting on mint stone leaves a ledge fixed to the screen for a few seconds.
+- **Echoes.** Resting on mint stone leaves a ledge fixed to the screen for a few seconds, so while it lasts the level can be panned any distance under her. The gaps are 10 m or more, too wide to cross any other way, and anything standing in a gap would knock her off, so the pan has to thread the level past her: down to take a pillar under her feet, up to take a hanging wall over her head.
 - **Clockwork** and **Pendulum.** Time is where the screen is: every moving part's track is keyed by the screen centre's x, so panning back winds the level back, as in Braid. Midge keeps her own time. She won't walk off an edge with nothing to hop down to, so she can be parked at one while the screen goes ahead or back to open a gate, dock a ferry or raise a lift. With a slow, steady pan her x is about the level's time, so each obstacle only bites if it's in the wrong state when she reaches it: gates that open once the screen is past them and close again if it goes too far, a pillar that rises if the screen runs ahead, a ferry that repeats every 8 m of panning.
 
 ### Stepping stones
@@ -65,4 +65,3 @@ An idea that doesn't use one of these is a generic platformer mechanic. Leave it
 - Getting hurt by rain restarts the level. The idea was that a hard landing knocks Midge down.
 - In the dark shows a glint at the flag, which isn't a place her hands or feet have touched.
 - On Bells, the ferry bell is optional: panning to keep the ferry centred keeps her on it.
-- Echoes' gaps (6.2 m and 8 m, level banks) can probably be crossed by dragging the next bank under her, without any echoes.
