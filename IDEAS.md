@@ -36,7 +36,7 @@ An idea that doesn't use one of these is a generic platformer mechanic. Leave it
 - **Clockwork** and **Pendulum.** Time is where the screen is: every moving part's track is keyed by the screen centre's x, so panning back winds the level back, as in Braid. Midge keeps her own time. She won't walk off an edge with nothing to hop down to, so she can be parked at one while the screen goes ahead or back to open a gate, dock a ferry or raise a lift. With a slow, steady pan her x is about the level's time, so each obstacle only bites if it's in the wrong state when she reaches it: gates that open once the screen is past them and close again if it goes too far, a pillar that rises if the screen runs ahead, a ferry that repeats every 8 m of panning.
 
 ### Stepping stones
-- **Stepping stones.** Each lost attempt leaves a stone where Midge last stood. Walking her to the foot of a cliff and panning her off screen builds a step for the next one.
+- **Stepping stones.** Each lost attempt leaves a 0.4 m stone where Midge last stood. Walking her to the foot of a step and panning her off screen builds a step for the next one. Every riser is 0.8 m, so each takes exactly one stone: one loss for the first climb, three for the terraces after it.
 
 ### Other centres
 - **Two of her.** A transporter pad makes a second Midge on an upper track. Both seek the same screen centre, the tracks' gaps are offset, and each needs a flag of her own.
@@ -65,5 +65,4 @@ An idea that doesn't use one of these is a generic platformer mechanic. Leave it
 - Getting hurt by rain restarts the level. The idea was that a hard landing knocks Midge down.
 - In the dark shows a glint at the flag, which isn't a place her hands or feet have touched.
 - On Bells, the ferry bell is optional: panning to keep the ferry centred keeps her on it.
-- Stepping stones leaves the stone where she last stood rather than where she was lost. The climb is short (30 m), and the 1.6 m cliffs may be throwable without any stones.
 - Echoes' gaps (6.2 m and 8 m, level banks) can probably be crossed by dragging the next bank under her, without any echoes.

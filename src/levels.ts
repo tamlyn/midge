@@ -389,23 +389,24 @@ export const levels: Level[] = [
     ],
   },
   {
-    // Losing Midge off the screen beside a cliff leaves a stone step there
-    // for the next attempt.
+    // Losing Midge off the screen leaves a stone where she last stood. Every
+    // riser is 0.8 m, twice what she can step, so each needs one stone at its
+    // foot: one for the first climb, three for the terraces.
     name: 'Stepping stones',
     tune: tunes.steppingStones,
-    hint: 'When an attempt ends, Midge’s remains stay behind as stone. Walk her to the foot of a cliff and pan her off the screen to leave a step. No jumping here.',
+    hint: 'When an attempt ends, Midge stays behind as a stone. Walk her to the foot of a step and pan her off the screen to leave one to climb on. No jumping here.',
     rule: 'recurrence',
     ignores: ['verticalPan', 'flick', 'tilt'],
     spawn: { x: 0, y: 0.9 },
-    flags: [{ x: 27, y: 4 }],
+    flags: [{ x: 27, y: 3.2 }],
     blocks: [
       { x: -7, y: -1, w: 1, h: 7 },
-      { x: -6, y: -1, w: 8, h: 1 },
-      { x: 2, y: -1, w: 5, h: 1, rise: 0.4 },
-      { x: 7, y: -1, w: 5, h: 1.4, rise: 0.4 },
-      { x: 12, y: -1, w: 6, h: 3.4 },
-      { x: 18, y: -1, w: 12, h: 5 },
-      { x: 30, y: -1, w: 1, h: 9 },
+      { x: -6, y: -1, w: 16, h: 1 },
+      { x: 10, y: -1, w: 6, h: 1.8 },
+      { x: 16, y: -1, w: 2, h: 2.6 },
+      { x: 18, y: -1, w: 2, h: 3.4 },
+      { x: 20, y: -1, w: 10, h: 4.2 },
+      { x: 30, y: -1, w: 1, h: 10 },
     ],
   },
   {
